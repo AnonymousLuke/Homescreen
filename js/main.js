@@ -1,20 +1,20 @@
 // HomeScreen entry point: wires up the grid, search, keyboard/D-pad,
 // dialogs and the clock.
 
-import { loadSites, saveSites, recordOpen, getUsage, getPrefs, loadMine, saveMine, getShelf, setShelf } from './store.js?v=12';
-import { renderGrid } from './grid.js?v=12';
-import { moveFocus, directionFor } from './nav.js?v=12';
-import { setupDialogs } from './dialogs.js?v=12';
-import { applyWallpaper } from './wallpaper.js?v=12';
-import { searchTitles, renderSuggestions, titleLinks } from './titles.js?v=12';
-import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js?v=12';
-import { validate, setPrefs } from './store.js?v=12';
+import { loadSites, saveSites, recordOpen, getUsage, getPrefs, loadMine, saveMine, getShelf, setShelf } from './store.js?v=13';
+import { renderGrid } from './grid.js?v=13';
+import { moveFocus, directionFor } from './nav.js?v=13';
+import { setupDialogs } from './dialogs.js?v=13';
+import { applyWallpaper } from './wallpaper.js?v=13';
+import { searchTitles, renderSuggestions, titleLinks } from './titles.js?v=13';
+import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js?v=13';
+import { validate, setPrefs } from './store.js?v=13';
 
 const root = document.getElementById('grid-root');
 const search = /** @type {HTMLInputElement} */ (document.getElementById('search'));
 const LAST_FOCUS = 'homescreen.last-focus';
 
-/** @type {import('./store.js?v=12').Site[]} */
+/** @type {import('./store.js?v=13').Site[]} */
 let sites = [];
 /** This visitor's own tiles (My Content), on this device only. */
 let mine = loadMine();
