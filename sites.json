@@ -1,12 +1,6 @@
 {
   "sites": [
     {
-      "id": "nasa-plus",
-      "name": "NASA+",
-      "url": "https://plus.nasa.gov/",
-      "category": "TV"
-    },
-    {
       "id": "classic-films",
       "name": "Classic Films",
       "url": "https://archive.org/details/feature_films",
