@@ -69,7 +69,12 @@
       "id": "hbo-max",
       "name": "HBO Max",
       "url": "https://cinejoy.pk/provider/1899",
-      "category": "Movies"
+      "category": "Movies",
+      "picture": {
+        "src": "logos/hbo-max.png?v=mxhvqb32",
+        "fit": "cover",
+        "bg": "#ffffff"
+      }
     }
   ],
   "prefs": {
