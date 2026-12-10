@@ -95,6 +95,7 @@ export function validate(data) {
       favorite: raw.favorite === true || undefined,
       searchUrl: isSearchUrl(raw.searchUrl) ? raw.searchUrl : undefined,
       logo: cleanLogo(raw.logo),
+      picture: cleanPicture(raw.picture),
     });
   }
   return sites;
@@ -273,4 +274,16 @@ function cleanWallpaper(w) {
   const preset = typeof w.preset === 'string' && /^\w+$/.test(w.preset) ? w.preset : undefined;
   if (!src && !preset) return undefined;
   return { src, preset, blur: num(w.blur, 40), dim: num(w.dim, 25) };
+}
+
+/** An uploaded picture logo: a file in the repo (shared) or a data URL (My Content). */
+export function cleanPicture(p) {
+  if (!p || typeof p !== 'object' || typeof p.src !== 'string') return undefined;
+  const ok = /^logos\/[\w-]+\.(png|jpg)(\?v=\w+)?$/.test(p.src) || /^data:image\/(png|jpeg|webp);base64,/.test(p.src);
+  if (!ok) return undefined;
+  return {
+    src: p.src,
+    fit: p.fit === 'contain' ? 'contain' : 'cover',
+    bg: /^#[0-9a-f]{6}$/i.test(p.bg) ? p.bg : '#ffffff',
+  };
 }

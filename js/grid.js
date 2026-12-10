@@ -1,8 +1,8 @@
 // Renders the home screen: one section per category, a tile per site,
 // and an "Add site" tile at the end.
 
-import { renderIcon } from './icons.js?v=14';
-import { appleLogo } from './applelogo.js?v=14';
+import { renderIcon } from './icons.js?v=15';
+import { appleLogo } from './applelogo.js?v=15';
 
 const FAVOURITES = 'Top Shelf';
 
@@ -11,9 +11,9 @@ const FAVOURITES = 'Top Shelf';
  * everything else in a grid below. Categories become headed sections only
  * when "Show Categories" is on.
  * @param {HTMLElement} root
- * @param {import('./store.js?v=14').Site[]} sites
+ * @param {import('./store.js?v=15').Site[]} sites
  * @param {string} query  current search text
- * @param {{ sort: import('./store.js?v=14').SortMode, showCategories: boolean,
+ * @param {{ sort: import('./store.js?v=15').SortMode, showCategories: boolean,
  *           usage: Record<string, { count: number, last: number }> }} opts
  */
 export function renderGrid(root, sites, query, { sort, showCategories, usage, readOnly, mine = [], linkFor = (s) => s.url, shelf }) {
@@ -136,7 +136,9 @@ function tile(site, mine = false) {
   const card = document.createElement('span');
   card.className = 'tile-card';
   card.style.setProperty('--tile-hue', String(hue(site.name)));
-  if (site.logo) {
+  if (site.picture) {
+    card.append(pictureLogo(site.picture, () => { card.replaceChildren(textLogo({ text: site.name, font: 'system', size: 100, bg: '#1c1c1e', color: '#ffffff' })); }));
+  } else if (site.logo) {
     card.append(textLogo(site.logo));
   } else if (site.kind === 'title') {
     artwork(card, site);
@@ -154,6 +156,20 @@ function tile(site, mine = false) {
 
   a.append(card, name);
   return a;
+}
+
+/** An uploaded picture, filling the tile or centred on a colour. */
+export function pictureLogo(picture, onError) {
+  const span = document.createElement('span');
+  span.className = `picture-logo ${picture.fit}`;
+  span.style.setProperty('--logo-bg', picture.bg);
+  const img = new Image();
+  img.alt = '';
+  img.decoding = 'async';
+  img.onerror = onError ?? null;
+  img.src = picture.src;
+  span.append(img);
+  return span;
 }
 
 /** A text logo with its own font, size and colours. Also used for the editor preview. */

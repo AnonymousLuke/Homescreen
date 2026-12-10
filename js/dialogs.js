@@ -1,17 +1,17 @@
 // "Add site" and "Settings" dialogs. Both use native <dialog>, so Escape
 // closes them and focus is trapped inside while open.
 
-import { PRESETS, getWallpaperPrefs, setWallpaperPrefs, listPhotos, addPhoto, deletePhoto, applyWallpaper, publishedBackground, published, photoBase64 } from './wallpaper.js?v=14';
-import { putFile } from './sync.js?v=14';
-import { getSyncConfig } from './sync.js?v=14';
-import { titleLinks, suggestSearchUrl, searchTitles, fetchArtwork } from './titles.js?v=14';
-import { textLogo } from './grid.js?v=14';
-import { appleLogo } from './applelogo.js?v=14';
-import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl, normalizeUrl, cleanLogo, FONTS } from './store.js?v=14';
+import { PRESETS, getWallpaperPrefs, setWallpaperPrefs, listPhotos, addPhoto, deletePhoto, applyWallpaper, publishedBackground, published, photoBase64 } from './wallpaper.js?v=15';
+import { putFile } from './sync.js?v=15';
+import { getSyncConfig } from './sync.js?v=15';
+import { titleLinks, suggestSearchUrl, searchTitles, fetchArtwork } from './titles.js?v=15';
+import { textLogo, pictureLogo } from './grid.js?v=15';
+import { appleLogo } from './applelogo.js?v=15';
+import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl, normalizeUrl, cleanLogo, FONTS } from './store.js?v=15';
 
 /**
- * @param {{ getSites: () => import('./store.js?v=14').Site[],
- *           setSites: (sites: import('./store.js?v=14').Site[], focusId?: string) => void }} app
+ * @param {{ getSites: () => import('./store.js?v=15').Site[],
+ *           setSites: (sites: import('./store.js?v=15').Site[], focusId?: string) => void }} app
  */
 export function setupDialogs(app) {
   const addDialog = /** @type {HTMLDialogElement} */ (document.getElementById('add-dialog'));
@@ -99,11 +99,44 @@ export function setupDialogs(app) {
     });
   }
 
+  // ---- Picture logo ----
+  /** @type {{ src: string, fit: 'cover' | 'contain', bg: string, fresh?: boolean } | null} */
+  let picture = null;
+  const pictureFile = /** @type {HTMLInputElement} */ (document.getElementById('picture-file'));
+  const pictureFit = document.getElementById('picture-fit');
+  document.getElementById('logo-upload').addEventListener('click', () => pictureFile.click());
+  pictureFile.addEventListener('change', async () => {
+    const file = pictureFile.files?.[0];
+    pictureFile.value = '';
+    if (!file) return;
+    try {
+      const src = await resizeImage(file, editor.target === 'mine' ? 480 : 800);
+      picture = { src, fit: picture?.fit ?? 'cover', bg: picture?.bg ?? '#ffffff', fresh: true };
+      addError.hidden = true;
+      updatePreview();
+    } catch (err) {
+      addError.textContent = err.message;
+      addError.hidden = false;
+    }
+  });
+  pictureFit.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('button[data-fit]') : null;
+    if (b && picture) { picture.fit = b.dataset.fit; updatePreview(); }
+  });
+  document.getElementById('picture-remove').addEventListener('click', () => { picture = null; updatePreview(); });
+
   function updatePreview() {
     logoFields.hidden = !logoOn.checked;
+    if (picture) picture.bg = field('pictureBg').value;
+    document.getElementById('picture-fields').hidden = !picture;
+    document.getElementById('logo-upload').textContent = picture ? 'Replace Picture…' : 'Upload Picture…';
+    if (picture) {
+      for (const b of pictureFit.querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.fit === picture.fit));
+      document.getElementById('picture-bg-row').hidden = picture.fit !== 'contain';
+    }
     const logo = formLogo();
-    logoPreview.parentElement.hidden = !logo;
-    logoPreview.replaceChildren(...(logo ? [textLogo(logo)] : []));
+    logoPreview.parentElement.hidden = !logo && !picture;
+    logoPreview.replaceChildren(...(picture ? [pictureLogo(picture)] : logo ? [textLogo(logo)] : []));
   }
   addForm.addEventListener('input', updatePreview);
   addForm.addEventListener('change', updatePreview);
@@ -133,6 +166,8 @@ export function setupDialogs(app) {
     }
     const logo = item?.logo;
     logoExtra = logo ? { style: logo.style, sub: logo.sub } : {};
+    picture = item?.picture ? { ...item.picture } : null;
+    field('pictureBg').value = picture?.bg ?? '#ffffff';
     seed = 0;
     logoOn.checked = !!logo;
     if (logo) {
@@ -456,8 +491,10 @@ export function setupDialogs(app) {
     app.refresh();
   });
 
-  addForm.addEventListener('submit', (e) => {
+  const addSubmit = /** @type {HTMLButtonElement} */ (document.getElementById('add-submit'));
+  addForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (addSubmit.disabled) return;
     try {
       const name = field('name').value.trim();
       if (!name) throw new Error('Please enter a name.');
@@ -468,23 +505,37 @@ export function setupDialogs(app) {
       const logo = formLogo();
       if (editor.target === 'shared') {
         const sites = app.getSites();
+        const id = editor.id ?? makeSite(sites, { name, url }).id;
+        let pic;
+        if (picture) {
+          pic = { src: picture.src, fit: picture.fit, bg: picture.bg };
+          if (picture.fresh) {
+            // Published to the repo, so everyone sees the same logo.
+            addSubmit.disabled = true;
+            addSubmit.textContent = 'Uploading…';
+            const path = `logos/${id}.png`;
+            await putFile(path, picture.src.split(',')[1], `Update logo for ${name}`);
+            pic.src = `${path}?v=${Date.now().toString(36)}`;
+          }
+        }
         if (editor.id) {
           addDialog.close();
           app.setSites(sites.map((s) => (s.id === editor.id
-            ? { ...s, name, url, category: field('category').value.trim() || undefined, logo } : s)), editor.id);
+            ? { ...s, name, url, category: field('category').value.trim() || undefined, logo, picture: pic } : s)), editor.id);
         } else {
-          const site = { ...makeSite(sites, { name, url, category: field('category').value }), logo };
+          const site = { ...makeSite(sites, { name, url, category: field('category').value }), id, logo, picture: pic };
           addDialog.close(); // close first, so focus can move to the new tile
           app.setSites([...sites, site], site.id);
         }
         return;
       }
+      const pic = picture ? { src: picture.src, fit: picture.fit, bg: picture.bg } : undefined;
       // My Content
       const mine = app.getMine();
       let item;
       if (editor.id) {
         const old = mine.find((m) => m.id === editor.id);
-        item = { ...old, name, url, logo, auto: (old.kind === 'title' && !rawUrl) || undefined };
+        item = { ...old, name, url, logo, picture: pic, auto: (old.kind === 'title' && !rawUrl) || undefined };
         if (old.name !== name && old.kind === 'title') { delete item.art; delete item.imdb; delete item.tvmaze; }
         addDialog.close();
         app.setMine(mine.map((m) => (m.id === item.id ? item : m)), item.id);
@@ -493,7 +544,7 @@ export function setupDialogs(app) {
         let id = `my-${base.id}`;
         for (let n = 2; mine.some((m) => m.id === id) || app.getSites().some((s) => s.id === id); n++) id = `my-${base.id}-${n}`;
         const t = editor.title;
-        item = { id, name, url, kind: editor.kind, logo, auto: (editor.kind === 'title' && !rawUrl) || undefined, imdb: t?.id, tvmaze: t?.tvmaze, year: t?.year,
+        item = { id, name, url, kind: editor.kind, logo, picture: pic, auto: (editor.kind === 'title' && !rawUrl) || undefined, imdb: t?.id, tvmaze: t?.tvmaze, year: t?.year,
           art: t?.poster ? { poster: t.poster } : undefined };
         addDialog.close();
         app.setMine([...mine, item], id);
@@ -502,6 +553,9 @@ export function setupDialogs(app) {
     } catch (err) {
       addError.textContent = err.message;
       addError.hidden = false;
+    } finally {
+      addSubmit.disabled = false;
+      addSubmit.textContent = editor.id ? 'Save' : 'Add';
     }
   });
 
@@ -885,4 +939,19 @@ function label(title, sub) {
   small.textContent = sub;
   div.append(strong, small);
   return div;
+}
+
+/** Shrink an image to fit within `max` px and return a PNG data URL (keeps transparency). */
+async function resizeImage(file, max) {
+  if (!file.type.startsWith('image/')) throw new Error('Please choose an image file.');
+  const bitmap = await createImageBitmap(file).catch(() => {
+    throw new Error('This image format isn’t supported here. Try a PNG or JPEG.');
+  });
+  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  return canvas.toDataURL('image/png');
 }

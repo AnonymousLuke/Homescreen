@@ -134,6 +134,8 @@ The easiest way is from the launcher. Use the **＋ Add site** tile to add one. 
 
 If no titles appear, the dropdown says which lookup failed and why (for example a blocker or a timeout).
 
+**Picture logos.** In the add/edit sheet, *Upload Picture…* sets a tile's logo from an image: *Fill* covers the tile, *Fit* centres it on a colour you choose. On shared sites (owner) the picture is uploaded to the repo under `logos/` so everyone sees it; in My Content it stays on the device.
+
 **Wallpaper for everyone (owner).** On an unlocked device, pick or upload a wallpaper and press Settings → *Use This Wallpaper for Everyone*. Photos are uploaded to the repo as `wallpaper.jpg`; blur and dim go with it. Visitors see it unless they choose their own (it appears first in their picker as *For Everyone*).
 
 **Top Shelf.** Like a TV, the first screen is your wallpaper with a frosted glass bar at the bottom holding up to 6 tiles; the rest of the tiles follow below, and the wallpaper blurs as you scroll or move down. Pick what goes in the bar in Settings → *Choose Top Shelf* (any shared site or My Content item), or right-click a tile on a computer. The choice is per device; without one, the bar shows the owner's favourites.

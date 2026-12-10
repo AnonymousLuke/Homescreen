@@ -860,3 +860,13 @@ input[role="switch"]:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), transparent 55%);
 }
+
+/* Uploaded picture logos */
+.tile-card:has(.picture-logo) { background: transparent; }
+.picture-logo { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; overflow: hidden; }
+.picture-logo img { width: 100%; height: 100%; object-fit: cover; }
+.picture-logo.contain { background: var(--logo-bg, #fff); }
+.picture-logo.contain img { width: 80%; height: 76%; object-fit: contain; }
+.row > .grow { flex: 1; }
+.segmented.mini { flex: none; width: 9rem; }
+.segmented.mini button { min-height: 2rem; }
