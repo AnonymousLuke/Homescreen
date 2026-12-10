@@ -53,6 +53,18 @@
         "fit": "cover",
         "bg": "#ffffff"
       }
+    },
+    {
+      "id": "paramount-plus",
+      "name": "Paramount Plus",
+      "url": "https://cinejoy.pk/provider/2303",
+      "category": "Movies"
+    },
+    {
+      "id": "hbo-max",
+      "name": "HBO Max",
+      "url": "https://cinejoy.pk/provider/1899",
+      "category": "Movies"
     }
   ],
   "prefs": {
