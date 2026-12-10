@@ -36,6 +36,10 @@
       "src": "wallpaper.jpg?v=mxhssy8w",
       "blur": 40,
       "dim": 25
-    }
+    },
+    "shelf": [
+      "cinejoy",
+      "disney-plus"
+    ]
   }
 }
