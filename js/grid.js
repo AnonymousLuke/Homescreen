@@ -1,7 +1,8 @@
 // Renders the home screen: one section per category, a tile per site,
 // and an "Add site" tile at the end.
 
-import { renderIcon } from './icons.js';
+import { renderIcon } from './icons.js?v=11';
+import { appleLogo } from './applelogo.js?v=11';
 
 const FAVOURITES = 'Favourites';
 
@@ -10,9 +11,9 @@ const FAVOURITES = 'Favourites';
  * everything else in a grid below. Categories become headed sections only
  * when "Show Categories" is on.
  * @param {HTMLElement} root
- * @param {import('./store.js').Site[]} sites
+ * @param {import('./store.js?v=11').Site[]} sites
  * @param {string} query  current search text
- * @param {{ sort: import('./store.js').SortMode, showCategories: boolean,
+ * @param {{ sort: import('./store.js?v=11').SortMode, showCategories: boolean,
  *           usage: Record<string, { count: number, last: number }> }} opts
  */
 export function renderGrid(root, sites, query, { sort, showCategories, usage, readOnly, mine = [], linkFor = (s) => s.url }) {
@@ -47,16 +48,11 @@ export function renderGrid(root, sites, query, { sort, showCategories, usage, re
     section.className = 'section mine';
     const h = document.createElement('h2');
     h.textContent = 'My Content';
-    const posters = document.createElement('div');
-    posters.className = 'grid posters';
-    for (const item of myVisible.filter((m) => m.kind === 'title')) posters.append(tile({ ...item, url: linkFor(item) }, true));
-    if (!q) posters.append(addTile('add-mine', 'My Content'));
     const grid = document.createElement('div');
     grid.className = 'grid';
-    for (const item of myVisible.filter((m) => m.kind !== 'title')) grid.append(tile(item, true));
-    if (!posters.childElementCount) posters.remove();
-    section.append(h, posters);
-    if (grid.childElementCount) section.append(grid);
+    for (const item of myVisible) grid.append(tile(item.kind === 'title' ? { ...item, url: linkFor(item) } : item, true));
+    if (!q) grid.append(addTile('add-mine', 'My Content'));
+    section.append(h, grid);
     myFirst = myVisible.length > 0;
     mySection = section;
     if (myFirst) frag.append(section); // with content it leads; empty, it goes last
@@ -155,27 +151,67 @@ function tile(site, mine = false) {
 /** A text logo with its own font, size and colours. Also used for the editor preview. */
 export function textLogo(logo) {
   const span = document.createElement('span');
-  span.className = `text-logo font-${logo.font}`;
-  span.textContent = logo.text;
+  span.className = `text-logo font-${logo.font}${logo.style === 'apple' ? ' apple' : ''}`;
+  const word = document.createElement('span');
+  word.className = 'logo-word';
+  word.textContent = logo.text;
+  span.append(word);
+  if (logo.sub) {
+    const sub = document.createElement('small');
+    sub.textContent = logo.sub;
+    span.append(sub);
+  }
   span.style.setProperty('--logo-size', String(logo.size / 100));
   span.style.setProperty('--logo-bg', logo.bg);
   span.style.setProperty('--logo-color', logo.color);
   return span;
 }
 
-/** Show/movie tile: the poster, or the title in big type when there is none. */
+/**
+ * Show/movie tile, landscape like the rest: the backdrop with the title, or
+ * the poster beside the title on a blurred copy of itself, or a generated
+ * Apple-style title card when there is no artwork.
+ */
 function artwork(card, item) {
-  const poster = item.art?.poster;
-  card.classList.add('poster-card');
-  const fallback = () => card.replaceChildren(textLogo({ text: item.name, font: 'display', size: 70, bg: '#1c1c1e', color: '#ffffff' }));
-  if (!poster) return fallback();
-  const img = new Image();
-  img.alt = '';
-  img.referrerPolicy = 'no-referrer';
-  img.decoding = 'async';
-  img.onerror = fallback;
-  img.src = poster;
-  card.append(img);
+  const { poster, backdrop } = item.art ?? {};
+  const caption = item.year ? String(item.year) : undefined;
+  const generated = () => card.replaceChildren(textLogo(appleLogo(item.name, { sub: caption })));
+  const img = (src, cls, onError) => {
+    const el = new Image();
+    el.alt = '';
+    el.className = cls;
+    el.referrerPolicy = 'no-referrer';
+    el.decoding = 'async';
+    el.onerror = onError;
+    el.src = src;
+    return el;
+  };
+  const title = () => {
+    const t = document.createElement('span');
+    t.className = 'art-title';
+    const strong = document.createElement('strong');
+    strong.textContent = item.name;
+    t.append(strong);
+    if (item.year) {
+      const small = document.createElement('small');
+      small.textContent = String(item.year);
+      t.append(small);
+    }
+    return t;
+  };
+  card.classList.add('art-card');
+  if (backdrop) {
+    card.classList.add('backdrop');
+    card.append(img(backdrop, 'art-bg', () => { card.classList.remove('backdrop'); card.replaceChildren(); poster ? posterCard() : generated(); }), title());
+    return;
+  }
+  if (poster) return posterCard();
+  return generated();
+
+  function posterCard() {
+    card.classList.add('with-poster');
+    card.append(img(poster, 'art-blur', () => {}), img(poster, 'art-poster', generated), title());
+  }
 }
 
 function addTile(action, label) {

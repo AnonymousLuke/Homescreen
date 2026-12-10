@@ -1,7 +1,7 @@
 // Service worker: caches the launcher's own files so the home screen opens
 // instantly and works offline. It never touches requests to other sites.
 
-const CACHE = 'homescreen-v10';
+const CACHE = 'homescreen-v11';
 const SHELL = [
   './',
   'index.html',
@@ -17,6 +17,7 @@ const SHELL = [
   'js/wallpaper.js',
   'js/sync.js',
   'js/titles.js',
+  'js/applelogo.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
 ];

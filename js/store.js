@@ -207,6 +207,8 @@ export function cleanLogo(raw) {
     size: Number.isFinite(size) ? Math.min(200, Math.max(40, Math.round(size))) : 100,
     bg: COLOR.test(raw.bg) ? raw.bg : '#1c1c1e',
     color: COLOR.test(raw.color) ? raw.color : '#ffffff',
+    style: raw.style === 'apple' ? 'apple' : undefined,
+    sub: typeof raw.sub === 'string' && raw.sub.trim() ? raw.sub.trim().slice(0, 30) : undefined,
   };
 }
 

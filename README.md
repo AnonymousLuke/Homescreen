@@ -130,13 +130,15 @@ On a desktop, the hosted copy also works: `HOMESCREEN_URL=https://you.github.io/
 
 The easiest way is from the launcher. Use the **＋ Add site** tile to add one. The **⚙ Settings** dialog lets you reorder or remove sites, export or import `sites.json`, and reset to the defaults.
 
-**Movies & shows.** Type two or more letters in Search and a dropdown lists matching movies and shows (from IMDb, or TVmaze and Wikidata if IMDb is blocked). Pick a title and it opens straight away on your *Open With* site (Settings → *Title Search*; give its search address with `{query}` where the title goes). With no Open With site set, it opens JustWatch, which shows where it streams in your country. Tap **⋯** on a row for IMDb, Rotten Tomatoes and the other options. Arrow keys move through the dropdown; Right picks ⋯. Pressing Enter without picking a suggestion searches exactly what you typed.
+**Movies & shows.** Type two or more letters in Search and a dropdown lists matching movies and shows (from IMDb, or TVmaze and Wikidata if IMDb is blocked). Pick a title and it opens straight away on your *Open With* site (Settings → *Title Search*; give its search address with `{query}` where the title goes). With no Open With site set, it opens JustWatch, which shows where it streams in your country. Tap **⋯** on a row for IMDb, Rotten Tomatoes and the other options. Arrow keys move through the dropdown; Right picks ⋯. The first dropdown row, *Search “…”*, and pressing Enter both search exactly what you typed.
 
 If no titles appear, the dropdown says which lookup failed and why (for example a blocker or a timeout).
 
-**My Content.** Anyone using the page can open the My Content manager with the **+** tile (or Settings → *Manage My Content*). Search for a show or movie and press *Add*: it appears as a poster tile. Shows open on your *Open With* site; give one its own link with the pencil. *Add Website…* adds a site instead. From the search dropdown, **⋯** → *Add to My Content* also works. My Content stays on that device.
+**My Content.** Anyone using the page can open the My Content manager with the **+** tile (or Settings → *Manage My Content*). Search for a show or movie and press *Add*: it appears as a landscape tile with its backdrop or poster, or a generated title card when there is no artwork. Shows open on your *Open With* site; give one its own link with the pencil. *Add Website…* adds a site instead. From the search dropdown, **⋯** → *Add to My Content* also works. My Content stays on that device.
 
-**Custom logos.** In the add/edit sheet turn on *Custom Text Logo* to set the text, font, size, background and text colour, with a live preview. This works for My Content and, for the owner, for the shared sites (Settings → Sites → pencil).
+**Custom logos.** In the add/edit sheet turn on *Custom Text Logo* to set the text, font, size, background and text colour, with a live preview. This works for My Content and, for the owner, for the shared sites (Settings → Sites → pencil). *Generate Apple-Style Tile* makes a clean wordmark tile (system font, deep system colour with 4.5:1 contrast, soft top light); press it again for another colour.
+
+**Updating.** Brave on iPhone has no service worker, so `scripts/bump-version.py N` stamps `?v=N` on every file to get past GitHub Pages' 10-minute cache. Run it before each deploy.
 
 **Favourites.** Star a site in Settings, or on a computer right-click its tile (or press the remote's Menu key / Shift+F10). Favourites get their own row at the top.
 

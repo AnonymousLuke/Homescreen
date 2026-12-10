@@ -147,6 +147,17 @@ export function renderSuggestions(list, titles, query) {
     list.hidden = true;
     return;
   }
+  // First row: search for exactly what was typed (same as pressing Enter).
+  const row = document.createElement('div');
+  row.className = 'suggest-row';
+  const exact = document.createElement('button');
+  exact.type = 'button';
+  exact.className = 'suggest-item search-row';
+  exact.dataset.query = q;
+  exact.innerHTML = '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="suggest-text"><strong></strong></span>';
+  exact.querySelector('strong').textContent = `Search “${q}”`;
+  row.append(exact);
+  list.append(row);
   if (titles === null || titles.length === 0) {
     const a = document.createElement('a');
     a.className = 'suggest-item plain';

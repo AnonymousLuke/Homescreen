@@ -1,15 +1,16 @@
 // "Add site" and "Settings" dialogs. Both use native <dialog>, so Escape
 // closes them and focus is trapped inside while open.
 
-import { PRESETS, getWallpaperPrefs, setWallpaperPrefs, listPhotos, addPhoto, deletePhoto, applyWallpaper } from './wallpaper.js';
-import { getSyncConfig } from './sync.js';
-import { titleLinks, suggestSearchUrl, searchTitles, fetchArtwork } from './titles.js';
-import { textLogo } from './grid.js';
-import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl, normalizeUrl, cleanLogo, FONTS } from './store.js';
+import { PRESETS, getWallpaperPrefs, setWallpaperPrefs, listPhotos, addPhoto, deletePhoto, applyWallpaper } from './wallpaper.js?v=11';
+import { getSyncConfig } from './sync.js?v=11';
+import { titleLinks, suggestSearchUrl, searchTitles, fetchArtwork } from './titles.js?v=11';
+import { textLogo } from './grid.js?v=11';
+import { appleLogo } from './applelogo.js?v=11';
+import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl, normalizeUrl, cleanLogo, FONTS } from './store.js?v=11';
 
 /**
- * @param {{ getSites: () => import('./store.js').Site[],
- *           setSites: (sites: import('./store.js').Site[], focusId?: string) => void }} app
+ * @param {{ getSites: () => import('./store.js?v=11').Site[],
+ *           setSites: (sites: import('./store.js?v=11').Site[], focusId?: string) => void }} app
  */
 export function setupDialogs(app) {
   const addDialog = /** @type {HTMLDialogElement} */ (document.getElementById('add-dialog'));
@@ -67,9 +68,27 @@ export function setupDialogs(app) {
     if (b) setKind(b.dataset.kind);
   });
 
+  let logoExtra = {}; // style + caption of a generated tile
+  let seed = 0;
+  document.getElementById('logo-generate').addEventListener('click', () => {
+    const name = field('name').value.trim() || 'Untitled';
+    const item = editor.id ? app.getMine().find((m) => m.id === editor.id) : null;
+    const year = item?.year ?? editor.title?.year;
+    const logo = appleLogo(name, { seed: seed++, sub: editor.kind === 'title' && year ? String(year) : undefined });
+    logoOn.checked = true;
+    field('logoText').value = logo.text;
+    field('logoFont').value = logo.font;
+    field('logoSize').value = String(logo.size);
+    field('logoBg').value = logo.bg.toLowerCase();
+    field('logoColor').value = logo.color;
+    logoExtra = { style: logo.style, sub: logo.sub };
+    updatePreview();
+  });
+
   function formLogo() {
     if (!logoOn.checked) return undefined;
     return cleanLogo({
+      ...logoExtra,
       text: field('logoText').value || field('name').value || 'Logo',
       font: field('logoFont').value,
       size: Number(field('logoSize').value),
@@ -111,6 +130,8 @@ export function setupDialogs(app) {
       field('url').value = titleLinks(title, app.getSites(), getPrefs().searchSite)[0].href;
     }
     const logo = item?.logo;
+    logoExtra = logo ? { style: logo.style, sub: logo.sub } : {};
+    seed = 0;
     logoOn.checked = !!logo;
     if (logo) {
       field('logoText').value = logo.text;

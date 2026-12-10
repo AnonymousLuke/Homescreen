@@ -1,20 +1,20 @@
 // HomeScreen entry point: wires up the grid, search, keyboard/D-pad,
 // dialogs and the clock.
 
-import { loadSites, saveSites, recordOpen, getUsage, getPrefs, loadMine, saveMine } from './store.js';
-import { renderGrid } from './grid.js';
-import { moveFocus, directionFor } from './nav.js';
-import { setupDialogs } from './dialogs.js';
-import { applyWallpaper } from './wallpaper.js';
-import { searchTitles, renderSuggestions, titleLinks } from './titles.js';
-import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js';
-import { validate, setPrefs } from './store.js';
+import { loadSites, saveSites, recordOpen, getUsage, getPrefs, loadMine, saveMine } from './store.js?v=11';
+import { renderGrid } from './grid.js?v=11';
+import { moveFocus, directionFor } from './nav.js?v=11';
+import { setupDialogs } from './dialogs.js?v=11';
+import { applyWallpaper } from './wallpaper.js?v=11';
+import { searchTitles, renderSuggestions, titleLinks } from './titles.js?v=11';
+import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js?v=11';
+import { validate, setPrefs } from './store.js?v=11';
 
 const root = document.getElementById('grid-root');
 const search = /** @type {HTMLInputElement} */ (document.getElementById('search'));
 const LAST_FOCUS = 'homescreen.last-focus';
 
-/** @type {import('./store.js').Site[]} */
+/** @type {import('./store.js?v=11').Site[]} */
 let sites = [];
 /** This visitor's own tiles (My Content), on this device only. */
 let mine = loadMine();
@@ -208,7 +208,8 @@ function openTitle(t) {
 suggest.addEventListener('click', (e) => {
   const el = e.target instanceof Element ? e.target.closest('button') : null;
   if (!el) return;
-  if (el.dataset.more) dialogs.openTitle(JSON.parse(el.dataset.more));
+  if (el.dataset.query) openTitle({ title: el.dataset.query });
+  else if (el.dataset.more) dialogs.openTitle(JSON.parse(el.dataset.more));
   else if (el.dataset.title) openTitle(JSON.parse(el.dataset.title));
 });
 

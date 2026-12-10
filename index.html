@@ -13,8 +13,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="launcher.css">
-  <script type="module" src="js/main.js"></script>
+  <link rel="stylesheet" href="launcher.css?v=11">
+  <script type="module" src="js/main.js?v=11"></script>
 </head>
 <body>
   <!-- Wallpaper: sharp at the top, blurred and dimmed under the grid. -->
@@ -99,6 +99,7 @@
       <h3 class="group-title">Logo</h3>
       <div class="logo-preview" aria-hidden="true"><span class="tile-card" id="logo-preview"></span></div>
       <div class="group">
+        <button type="button" class="row action" id="logo-generate">Generate Apple-Style Tile</button>
         <label class="row toggle"><span>Custom Text Logo</span><input id="logo-on" name="logoOn" type="checkbox" role="switch"></label>
         <div id="logo-fields">
           <label class="row field"><span>Text</span><input name="logoText" maxlength="40" autocomplete="off" placeholder="Same as name"></label>
@@ -108,7 +109,7 @@
           <label class="row field"><span>Text Color</span><input name="logoColor" type="color" value="#ffffff"></label>
         </div>
       </div>
-      <p class="footnote" id="logo-note">Off: the site’s own icon, or the show’s artwork.</p>
+      <p class="footnote" id="logo-note">Generate makes a clean title tile in Apple’s style; press it again for another colour. Turn the logo off to use the site’s own icon or the show’s artwork.</p>
       <p class="footnote error" id="add-error" role="alert" hidden></p>
     </form>
   </dialog>
