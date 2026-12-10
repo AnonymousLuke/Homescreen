@@ -87,9 +87,11 @@
       "dim": 25
     },
     "shelf": [
-      "disney-plus",
       "netflix",
-      "apple-tv"
+      "apple-tv",
+      "disney-plus",
+      "paramount-plus",
+      "hbo-max"
     ]
   }
 }
