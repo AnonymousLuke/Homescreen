@@ -14,7 +14,7 @@ export const PRESETS = {
   graphite: 'radial-gradient(at 25% 15%, #5b6170 0, transparent 55%), radial-gradient(at 80% 80%, #2a2e38 0, transparent 55%), #3a3f4b',
 };
 
-import { getPrefs } from './store.js?v=15';
+import { getPrefs } from './store.js?v=16';
 
 /** The owner's published wallpaper, if any (from the shared sites.json). */
 export function published() {

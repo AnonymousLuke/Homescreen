@@ -1,20 +1,20 @@
 // HomeScreen entry point: wires up the grid, search, keyboard/D-pad,
 // dialogs and the clock.
 
-import { loadSites, saveSites, recordOpen, getUsage, getPrefs, loadMine, saveMine, getShelf, setShelf } from './store.js?v=15';
-import { renderGrid } from './grid.js?v=15';
-import { moveFocus, directionFor } from './nav.js?v=15';
-import { setupDialogs } from './dialogs.js?v=15';
-import { applyWallpaper } from './wallpaper.js?v=15';
-import { searchTitles, renderSuggestions, titleLinks } from './titles.js?v=15';
-import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js?v=15';
-import { validate, setPrefs } from './store.js?v=15';
+import { loadSites, saveSites, recordOpen, getUsage, getPrefs, loadMine, saveMine, getShelf, setShelf } from './store.js?v=16';
+import { renderGrid } from './grid.js?v=16';
+import { moveFocus, directionFor } from './nav.js?v=16';
+import { setupDialogs } from './dialogs.js?v=16';
+import { applyWallpaper } from './wallpaper.js?v=16';
+import { searchTitles, renderSuggestions, titleLinks } from './titles.js?v=16';
+import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js?v=16';
+import { validate, setPrefs } from './store.js?v=16';
 
 const root = document.getElementById('grid-root');
 const search = /** @type {HTMLInputElement} */ (document.getElementById('search'));
 const LAST_FOCUS = 'homescreen.last-focus';
 
-/** @type {import('./store.js?v=15').Site[]} */
+/** @type {import('./store.js?v=16').Site[]} */
 let sites = [];
 /** This visitor's own tiles (My Content), on this device only. */
 let mine = loadMine();
@@ -33,6 +33,13 @@ const app = {
     setShelf(ids);
     render();
   },
+  /** Owner: the top shelf everyone gets until they choose their own. */
+  publishShelf(ids) {
+    setPrefs({ shelf: ids });
+    setShelf(null); // this device follows the published one
+    app.refresh();
+  },
+  hasOwnShelf: () => !!getShelf(),
   setSites(next, focusId) {
     if (!isOwner()) return; // visitors can't change the published list
     sites = next;
@@ -127,7 +134,7 @@ let titleTimer;
 
 function render(focusId) {
   const activeId = focusId ?? document.activeElement?.dataset?.id;
-  renderGrid(root, sites, search.value, { ...getPrefs(), usage: getUsage(), readOnly: !isOwner(), mine, linkFor, shelf: getShelf() });
+  renderGrid(root, sites, search.value, { ...getPrefs(), usage: getUsage(), readOnly: !isOwner(), mine, linkFor, shelf: shelfIds() });
   placeShelf();
   document.body.classList.toggle('searching', search.value.trim().length > 0);
   updateVeil();
@@ -171,7 +178,7 @@ root.addEventListener('contextmenu', (e) => {
 
 /** The top shelf on this device: its own choice, or the owner's favourites. */
 function shelfIds() {
-  return getShelf() ?? sites.filter((s) => s.favorite).map((s) => s.id);
+  return getShelf() ?? getPrefs().shelf ?? sites.filter((s) => s.favorite).map((s) => s.id);
 }
 
 function toggleShelf(id) {

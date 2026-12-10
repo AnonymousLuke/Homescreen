@@ -129,6 +129,7 @@ export function getPrefs() {
     showCategories: prefs.showCategories === true,
     searchSite: typeof prefs.searchSite === 'string' ? prefs.searchSite : '',
     wallpaper: cleanWallpaper(prefs.wallpaper),
+    shelf: Array.isArray(prefs.shelf) ? prefs.shelf.filter((x) => typeof x === 'string').slice(0, 6) : undefined,
   };
 }
 

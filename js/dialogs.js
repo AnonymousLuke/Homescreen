@@ -1,17 +1,17 @@
 // "Add site" and "Settings" dialogs. Both use native <dialog>, so Escape
 // closes them and focus is trapped inside while open.
 
-import { PRESETS, getWallpaperPrefs, setWallpaperPrefs, listPhotos, addPhoto, deletePhoto, applyWallpaper, publishedBackground, published, photoBase64 } from './wallpaper.js?v=15';
-import { putFile } from './sync.js?v=15';
-import { getSyncConfig } from './sync.js?v=15';
-import { titleLinks, suggestSearchUrl, searchTitles, fetchArtwork } from './titles.js?v=15';
-import { textLogo, pictureLogo } from './grid.js?v=15';
-import { appleLogo } from './applelogo.js?v=15';
-import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl, normalizeUrl, cleanLogo, FONTS } from './store.js?v=15';
+import { PRESETS, getWallpaperPrefs, setWallpaperPrefs, listPhotos, addPhoto, deletePhoto, applyWallpaper, publishedBackground, published, photoBase64 } from './wallpaper.js?v=16';
+import { putFile } from './sync.js?v=16';
+import { getSyncConfig } from './sync.js?v=16';
+import { titleLinks, suggestSearchUrl, searchTitles, fetchArtwork } from './titles.js?v=16';
+import { textLogo, pictureLogo } from './grid.js?v=16';
+import { appleLogo } from './applelogo.js?v=16';
+import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl, normalizeUrl, cleanLogo, FONTS } from './store.js?v=16';
 
 /**
- * @param {{ getSites: () => import('./store.js?v=15').Site[],
- *           setSites: (sites: import('./store.js?v=15').Site[], focusId?: string) => void }} app
+ * @param {{ getSites: () => import('./store.js?v=16').Site[],
+ *           setSites: (sites: import('./store.js?v=16').Site[], focusId?: string) => void }} app
  */
 export function setupDialogs(app) {
   const addDialog = /** @type {HTMLDialogElement} */ (document.getElementById('add-dialog'));
@@ -704,6 +704,7 @@ export function setupDialogs(app) {
       li.append(label(t.name, t.id.startsWith('my-') ? 'My Content' : t.category ?? ''), add);
       return li;
     }));
+    shelfDefault.disabled = !app.hasOwnShelf();
     if (focus) /** @type {HTMLElement} */ (shelfDialog.querySelector(focus))?.focus();
   }
   document.getElementById('shelf-open').addEventListener('click', () => {
@@ -711,7 +712,15 @@ export function setupDialogs(app) {
     renderShelf();
     shelfDialog.showModal();
   });
-  document.getElementById('shelf-default').addEventListener('click', () => { app.setShelf(null); renderShelf(); });
+  const shelfDefault = document.getElementById('shelf-default');
+  shelfDefault.addEventListener('click', () => { app.setShelf(null); renderShelf(); });
+  const shelfPublish = document.getElementById('shelf-publish');
+  shelfPublish.addEventListener('click', () => {
+    app.publishShelf(app.shelfIds());
+    renderShelf();
+    shelfPublish.textContent = 'Published. Live in about a minute';
+    setTimeout(() => { shelfPublish.textContent = 'Use This Top Shelf for Everyone'; }, 2500);
+  });
 
   // ---- My Content list (Settings) ---------------------------------------------------
   const mineList = document.getElementById('mine-list');

@@ -13,8 +13,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="launcher.css?v=15">
-  <script type="module" src="js/main.js?v=15"></script>
+  <link rel="stylesheet" href="launcher.css?v=16">
+  <script type="module" src="js/main.js?v=16"></script>
 </head>
 <body>
   <!-- Wallpaper: sharp at the top, blurred and dimmed under the grid. -->
@@ -89,9 +89,11 @@
     <h3 class="group-title">Add</h3>
     <ul id="shelf-add" class="group"></ul>
     <div class="group spaced">
-      <button type="button" class="row action" id="shelf-default">Use the Default (Owner’s Favourites)</button>
+      <button type="button" class="row action owner-only" id="shelf-publish">Use This Top Shelf for Everyone</button>
+      <button type="button" class="row action" id="shelf-default">Use the Default Top Shelf</button>
     </div>
-    <p class="footnote">Up to 6 tiles. This choice stays on this device.</p>
+    <p class="footnote viewer-only">Up to 6 tiles. Your choice stays on this device; the default is the one the owner set.</p>
+    <p class="footnote owner-only">Up to 6 tiles. “For Everyone” publishes this bar as the default; visitors can still pick their own.</p>
   </dialog>
 
   <dialog id="add-dialog" class="sheet" aria-labelledby="add-title">
