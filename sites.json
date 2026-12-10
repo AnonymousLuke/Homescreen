@@ -21,20 +21,6 @@
       "url": "https://cinejoy.pk/provider/337"
     },
     {
-      "id": "vumeto",
-      "name": "Vumeto",
-      "url": "https://vumeto.live/",
-      "category": "Movies & TV",
-      "logo": {
-        "text": "Vumeto",
-        "font": "system",
-        "size": 150,
-        "bg": "#3634a3",
-        "color": "#ffffff",
-        "style": "apple"
-      }
-    },
-    {
       "id": "classic-films",
       "name": "Classic Films",
       "url": "https://archive.org/details/feature_films",
