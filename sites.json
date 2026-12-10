@@ -23,6 +23,24 @@
       "name": "Internet Archive",
       "url": "https://archive.org/",
       "category": "Library"
+    },
+    {
+      "id": "cinejoy",
+      "name": "Cinejoy",
+      "url": "https://cinejoy.pk/",
+      "category": "Movies & TV"
+    },
+    {
+      "id": "movy",
+      "name": "Movy",
+      "url": "https://www.movy.sx/",
+      "category": "Movies & TV"
+    },
+    {
+      "id": "vumeto",
+      "name": "Vumeto",
+      "url": "https://vumeto.live/",
+      "category": "Movies & TV"
     }
   ],
   "prefs": {
