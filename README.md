@@ -130,7 +130,7 @@ On a desktop, the hosted copy also works: `HOMESCREEN_URL=https://you.github.io/
 
 The easiest way is from the launcher. Use the **＋ Add site** tile to add one. The **⚙ Settings** dialog lets you reorder or remove sites, export or import `sites.json`, and reset to the defaults.
 
-**Movies & shows.** Type two or more letters in Search to get matching movies and shows from IMDb as well as matching tiles. Pick one to open a sheet with **Search on <your site>** (if you set one up), **Where to Watch** (JustWatch, which shows which services stream it in your country), **Open IMDb** and **Open Rotten Tomatoes**. To choose the site that comes first, go to Settings → *Title Search* → *Open With*, and give its search address with `{query}` where the title goes. Common sites such as YouTube, Arte, ARD, ZDF, Netflix and Plex are filled in for you. Lookups use IMDb's public search-suggestion feed. If that feed is unreachable, search offers a plain IMDb search link instead.
+**Movies & shows.** Type two or more letters in Search and a dropdown lists matching movies and shows (from IMDb, or TVmaze and Wikidata if IMDb is blocked). Pick a title and it opens straight away on your *Open With* site (Settings → *Title Search*; give its search address with `{query}` where the title goes). With no Open With site set, it opens JustWatch, which shows where it streams in your country. Tap **⋯** on a row for IMDb, Rotten Tomatoes and the other options. Arrow keys move through the dropdown; Right picks ⋯.
 
 **Favourites.** Star a site in Settings, or on a computer right-click its tile (or press the remote's Menu key / Shift+F10). Favourites get their own row at the top.
 

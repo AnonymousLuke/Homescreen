@@ -8,7 +8,7 @@
   <meta name="color-scheme" content="light dark">
   <!-- Only our own files, plus favicons over https. Sites open by navigation, not embedding. -->
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; img-src 'self' https: data: blob:; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com https://v3.sg.media-imdb.com">
+        content="default-src 'self'; img-src 'self' https: data: blob:; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com https://v3.sg.media-imdb.com https://api.tvmaze.com https://www.wikidata.org">
   <title>HomeScreen</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
@@ -22,6 +22,7 @@
   <div class="wallpaper-veil" aria-hidden="true"></div>
   <!-- Controls float above the content on a glass bar; the grid scrolls underneath. -->
   <header class="topbar">
+    <div class="search-wrap">
     <div class="glass-bar">
       <label class="search-field">
         <svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -30,6 +31,9 @@
       <button id="settings-btn" class="icon-btn" aria-label="Settings" title="Settings">
         <svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
       </button>
+    </div>
+    <!-- Movie & show suggestions while typing -->
+    <div id="suggest" class="suggest" role="listbox" aria-label="Movies and shows" hidden></div>
     </div>
     <time id="clock" class="glass-pill"></time>
   </header>

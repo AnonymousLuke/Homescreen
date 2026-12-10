@@ -6,7 +6,7 @@ import { renderGrid } from './grid.js';
 import { moveFocus, directionFor } from './nav.js';
 import { setupDialogs } from './dialogs.js';
 import { applyWallpaper } from './wallpaper.js';
-import { searchTitles, renderTitles } from './titles.js';
+import { searchTitles, renderSuggestions, titleLinks } from './titles.js';
 import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js';
 import { validate, setPrefs } from './store.js';
 
@@ -108,15 +108,12 @@ function tiles() {
   return /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.tile')]);
 }
 
-// Movie & show results live in their own box, kept across re-renders.
-const titlesBox = document.createElement('section');
-titlesBox.className = 'titles';
+const suggest = document.getElementById('suggest');
 let titleTimer;
 
 function render(focusId) {
   const activeId = focusId ?? document.activeElement?.dataset?.id;
   renderGrid(root, sites, search.value, { ...getPrefs(), usage: getUsage(), readOnly: !isOwner() });
-  if (search.value.trim().length >= 2) root.append(titlesBox);
   document.body.classList.toggle('searching', search.value.trim().length > 0);
   updateVeil();
   if (activeId) root.querySelector(`.tile[data-id="${CSS.escape(activeId)}"]`)?.focus();
@@ -175,11 +172,57 @@ search.addEventListener('input', () => {
   // Look up movies & shows shortly after typing stops.
   clearTimeout(titleTimer);
   const q = search.value;
-  if (q.trim().length < 2) { titlesBox.replaceChildren(); return; }
+  if (q.trim().length < 2) { renderSuggestions(suggest, [], q); return; }
   titleTimer = setTimeout(async () => {
     const titles = await searchTitles(q);
-    if (titles !== undefined && search.value === q) renderTitles(titlesBox, titles, q);
+    if (titles !== undefined && search.value === q) renderSuggestions(suggest, titles, q);
   }, 300);
+});
+
+// ---- Movie & show dropdown -----------------------------------------------------
+// Picking a title opens it right away on your "Open With" site (Settings →
+// Title Search), or on JustWatch if none is set. The ⋯ button shows all options.
+function openTitle(t) {
+  const [first] = titleLinks(t, sites, getPrefs().searchSite);
+  location.href = first.href;
+}
+
+suggest.addEventListener('click', (e) => {
+  const el = e.target instanceof Element ? e.target.closest('button') : null;
+  if (!el) return;
+  if (el.dataset.more) dialogs.openTitle(JSON.parse(el.dataset.more));
+  else if (el.dataset.title) openTitle(JSON.parse(el.dataset.title));
+});
+
+suggest.addEventListener('keydown', (e) => {
+  const items = [...suggest.querySelectorAll('.suggest-item')];
+  const current = /** @type {HTMLElement} */ (document.activeElement);
+  const row = items.indexOf(current.closest('.suggest-row')?.querySelector('.suggest-item') ?? current);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const next = row + (e.key === 'ArrowDown' ? 1 : -1);
+    if (next < 0) search.focus();
+    else items[Math.min(next, items.length - 1)]?.focus();
+  } else if (e.key === 'ArrowRight' && current.classList.contains('suggest-item')) {
+    e.preventDefault();
+    current.parentElement.querySelector('.suggest-more')?.focus();
+  } else if (e.key === 'ArrowLeft' && current.classList.contains('suggest-more')) {
+    e.preventDefault();
+    current.parentElement.querySelector('.suggest-item')?.focus();
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    suggest.hidden = true;
+    search.focus();
+  }
+  e.stopPropagation(); // keep the grid's D-pad handling out of the dropdown
+});
+
+// Close the dropdown when focus or a tap goes elsewhere.
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest?.('.search-wrap')) suggest.hidden = true;
+});
+search.addEventListener('focus', () => {
+  if (suggest.childElementCount && search.value.trim().length >= 2) suggest.hidden = false;
 });
 search.addEventListener('focus', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 search.addEventListener('keydown', (e) => {
@@ -187,14 +230,21 @@ search.addEventListener('keydown', (e) => {
     e.preventDefault();
     if (search.value) {
       search.value = '';
+      renderSuggestions(suggest, [], '');
       render();
     } else {
       tiles()[0]?.focus();
     }
+  } else if (e.key === 'ArrowDown' && !suggest.hidden && suggest.querySelector('.suggest-item')) {
+    e.preventDefault();
+    suggest.querySelector('.suggest-item').focus();
   } else if (e.key === 'ArrowDown' || e.key === 'Enter') {
     e.preventDefault();
+    suggest.hidden = true;
     const first = tiles()[0];
+    const firstTitle = suggest.querySelector('.suggest-item[data-title]');
     if (e.key === 'Enter' && first && !first.dataset.action && search.value) first.click();
+    else if (e.key === 'Enter' && firstTitle) firstTitle.click(); // no site matched: open the top title
     else first?.focus();
   }
 });

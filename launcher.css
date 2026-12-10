@@ -629,3 +629,61 @@ a.row.action { text-decoration: none; }
 /* While searching, results move up under the search bar. */
 .searching main { padding-top: 120px; }
 .searching .section:empty, .searching .section .grid:empty { display: none; }
+
+/* ---- Title dropdown under the search box ---- */
+.search-wrap { position: relative; }
+.suggest {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: max(100%, min(520px, calc(100vw - 32px)));
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 22px;
+  background: rgba(30, 30, 32, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  color: #fff;
+  animation: sheet-in 0.25s var(--ease);
+}
+.suggest-row { display: flex; align-items: center; gap: 4px; }
+.suggest-item, .suggest-more {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  outline: none;
+  border-radius: 14px;
+}
+.suggest-item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px;
+  text-align: left;
+  text-decoration: none;
+}
+.suggest-item.plain { min-height: 2.75rem; padding: 6px 12px; }
+.suggest-more { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; flex: none; color: rgba(255, 255, 255, 0.8); }
+.suggest-item:hover, .suggest-item:focus-visible,
+.suggest-more:hover, .suggest-more:focus-visible { background: rgba(255, 255, 255, 0.16); }
+.suggest-item:focus-visible, .suggest-more:focus-visible { box-shadow: inset 0 0 0 2px #fff; }
+.mini-poster {
+  flex: none;
+  width: 2.5rem;
+  aspect-ratio: 2 / 3;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.14);
+}
+.mini-poster img { width: 100%; height: 100%; object-fit: cover; }
+.suggest-text { min-width: 0; display: grid; }
+.suggest-text strong { font-size: 1.0625rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suggest-text small { font-size: 0.8125rem; color: rgba(255, 255, 255, 0.75); }
+@media (max-width: 639px) { .suggest { width: calc(100vw - 32px); } }
