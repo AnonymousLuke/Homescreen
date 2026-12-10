@@ -36,7 +36,12 @@
       "id": "netflix",
       "name": "Netflix",
       "url": "https://cinejoy.pk/provider/8",
-      "category": "Movies"
+      "category": "Movies",
+      "picture": {
+        "src": "logos/netflix.png?v=mxhvl0k4",
+        "fit": "cover",
+        "bg": "#ffffff"
+      }
     }
   ],
   "prefs": {
