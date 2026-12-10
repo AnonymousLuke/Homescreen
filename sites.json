@@ -5,7 +5,14 @@
       "name": "Cinejoy",
       "url": "https://cinejoy.pk/",
       "category": "Movies & TV",
-      "searchUrl": "https://cinejoy.pk/search?q={query}"
+      "searchUrl": "https://cinejoy.pk/search?q={query}",
+      "logo": {
+        "text": "Cinejoy",
+        "font": "system",
+        "size": 100,
+        "bg": "#014000",
+        "color": "#ffffff"
+      }
     },
     {
       "id": "movy",
