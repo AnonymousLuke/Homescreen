@@ -1,8 +1,32 @@
 {
   "sites": [
-    { "id": "youtube", "name": "YouTube", "url": "https://www.youtube.com", "category": "TV" },
-    { "id": "nasa-plus", "name": "NASA+", "url": "https://plus.nasa.gov", "category": "TV" },
-    { "id": "classic-films", "name": "Classic Films", "url": "https://archive.org/details/feature_films", "category": "Movies" },
-    { "id": "internet-archive", "name": "Internet Archive", "url": "https://archive.org", "category": "Library" }
-  ]
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "url": "https://www.youtube.com/",
+      "category": "TV"
+    },
+    {
+      "id": "nasa-plus",
+      "name": "NASA+",
+      "url": "https://plus.nasa.gov/",
+      "category": "TV"
+    },
+    {
+      "id": "classic-films",
+      "name": "Classic Films",
+      "url": "https://archive.org/details/feature_films",
+      "category": "Movies"
+    },
+    {
+      "id": "internet-archive",
+      "name": "Internet Archive",
+      "url": "https://archive.org/",
+      "category": "Library"
+    }
+  ],
+  "prefs": {
+    "sort": "custom",
+    "showCategories": false
+  }
 }
