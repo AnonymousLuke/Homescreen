@@ -20,6 +20,7 @@ const app = {
   getSites: () => sites,
   toggleFavourite: (id) => toggleFavourite(id),
   setSites(next, focusId) {
+    if (!isOwner()) return; // visitors can't change the published list
     sites = next;
     saveSites(sites);
     render(focusId);
@@ -38,8 +39,14 @@ const app = {
     const data = await connect(repo, token);
     if (data) applyRemote(data);
     else await push(syncData());
+    updateMode();
+    render();
   },
-  disconnectSync: () => disconnect(),
+  disconnectSync() {
+    disconnect();
+    location.reload(); // back to the read-only published list
+  },
+  isOwner: () => isOwner(),
   onSyncStatus,
 };
 
@@ -60,8 +67,33 @@ function applyRemote(data) {
   render();
 }
 
+/** Owner = this device has the access key. Everyone else gets a read-only view. */
+function isOwner() {
+  return !!getSyncConfig();
+}
+
+function updateMode() {
+  document.body.classList.toggle('viewer', !isOwner());
+}
+
+/** Visitors: load the list as published on the site (read-only). */
+async function loadPublished() {
+  try {
+    const res = await fetch('sites.json', { cache: 'no-cache' });
+    const data = await res.json();
+    sites = validate(data);
+    if (data.prefs) setPrefs(data.prefs);
+  } catch (err) {
+    console.warn('Could not load the published list', err);
+  }
+}
+
 async function pullQuietly() {
-  if (!getSyncConfig()) return;
+  if (!isOwner()) {
+    await loadPublished();
+    render();
+    return;
+  }
   try {
     const data = await pull();
     if (data) applyRemote(data);
@@ -77,7 +109,7 @@ function tiles() {
 
 function render(focusId) {
   const activeId = focusId ?? document.activeElement?.dataset?.id;
-  renderGrid(root, sites, search.value, { ...getPrefs(), usage: getUsage() });
+  renderGrid(root, sites, search.value, { ...getPrefs(), usage: getUsage(), readOnly: !isOwner() });
   if (activeId) root.querySelector(`.tile[data-id="${CSS.escape(activeId)}"]`)?.focus();
 }
 
@@ -103,7 +135,7 @@ root.addEventListener('click', (e) => {
 // favourite. On phones, use the star in Settings (iOS has no long-press event).
 root.addEventListener('contextmenu', (e) => {
   const el = e.target instanceof Element ? e.target.closest('.tile[data-id]') : null;
-  if (!el) return;
+  if (!el || !isOwner()) return;
   e.preventDefault();
   toggleFavourite(el.dataset.id);
 });
@@ -229,25 +261,30 @@ applyWallpaper();
 
 // ---- Start -------------------------------------------------------------------
 async function start() {
-  try {
-    sites = await loadSites();
-  } catch (err) {
-    console.error(err);
-    sites = [];
+  updateMode();
+  if (isOwner()) {
+    try {
+      sites = await loadSites(); // this device's copy shows instantly
+    } catch (err) {
+      console.error(err);
+      sites = [];
+    }
+  } else {
+    await loadPublished();
   }
   // On touch screens a focus ring on load just looks like a stuck selection.
   const remote = matchMedia('(hover: hover)').matches;
   render(remote ? sessionStorage.getItem(LAST_FOCUS) ?? undefined : undefined);
   if (remote && !root.contains(document.activeElement)) tiles()[0]?.focus();
-  // Then fetch the synced list; the local copy shows instantly meanwhile.
-  await pullQuietly();
+  // Owner: then fetch the latest from GitHub.
+  if (isOwner()) await pullQuietly();
 }
 start();
 
 // Coming back to the tab after a while: pick up edits made on other devices.
 document.addEventListener('visibilitychange', () => {
   const c = getSyncConfig();
-  if (document.visibilityState === 'visible' && c && Date.now() - (c.lastSync ?? 0) > 30_000) pullQuietly();
+  if (document.visibilityState === 'visible' && (!c || Date.now() - (c.lastSync ?? 0) > 30_000)) pullQuietly();
 });
 
 // Coming back with the Back button can restore a cached page: refocus the last tile.

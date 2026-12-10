@@ -86,7 +86,14 @@ export function setupDialogs(app) {
     const c = getSyncConfig();
     syncConnected.hidden = !c;
     syncForm.hidden = !!c;
-    if (!c) return;
+    if (!c) {
+      // On GitHub Pages the repo can be read from the address: owner.github.io/repo/
+      const repoInput = syncForm.elements.namedItem('repo');
+      const m = location.hostname.match(/^([\w-]+)\.github\.io$/);
+      const repoName = location.pathname.split('/')[1];
+      if (m && repoName && !repoInput.value) repoInput.value = `${m[1]}/${repoName}`;
+      return;
+    }
     document.getElementById('sync-repo').textContent = c.repo;
     syncStatus.textContent = syncState === 'saving' ? 'Saving…'
       : c.lastSync ? `Synced ${ago(c.lastSync)}` : 'Connected';
@@ -129,6 +136,9 @@ export function setupDialogs(app) {
     runSync(button, 'Connecting…', async () => {
       await app.connectSync(String(data.get('repo') ?? ''), String(data.get('token') ?? ''));
       syncForm.reset();
+      renderSiteList();
+      renderSort();
+      showCats.checked = getPrefs().showCategories;
     });
   });
 

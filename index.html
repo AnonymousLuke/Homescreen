@@ -79,22 +79,6 @@
       <h2 id="settings-title">Settings</h2>
       <button type="button" class="text-btn strong" data-close>Done</button>
     </div>
-    <h3 class="group-title">Sync</h3>
-    <div class="group" id="sync-connected" hidden>
-      <div class="row">
-        <div class="site-label"><strong id="sync-repo"></strong><small id="sync-status"></small></div>
-        <button type="button" class="text-btn" id="sync-now">Sync Now</button>
-      </div>
-      <button type="button" class="row action destructive" id="sync-disconnect" data-confirm="Confirm Disconnect">Disconnect This Device</button>
-    </div>
-    <form id="sync-form" class="group">
-      <label class="row field"><span>Repo</span><input name="repo" placeholder="you/homescreen-data" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
-      <label class="row field"><span>Access Key</span><input name="token" type="password" placeholder="github_pat_…" autocomplete="off" required></label>
-      <button type="submit" class="row action">Connect This Device</button>
-    </form>
-    <p class="footnote">Keeps your sites, favourites and sorting the same on every device. Only devices with your key can see or change them. Wallpapers stay on each device.</p>
-    <p class="footnote error" id="sync-error" role="alert" hidden></p>
-
     <h3 class="group-title">Wallpaper</h3>
     <div class="group wall-group">
       <div id="wall-picker" class="wall-picker" role="radiogroup" aria-label="Wallpaper"></div>
@@ -109,6 +93,7 @@
     <p class="footnote">Blur and Dim apply below the top row, so tiles stay readable. Photos stay on this device.</p>
     <p class="footnote error" id="wall-error" role="alert" hidden></p>
 
+    <div class="owner-only">
     <h3 class="group-title">Sort Tiles</h3>
     <div class="segmented" id="sort-control" role="radiogroup" aria-label="Sort tiles">
       <button type="button" role="radio" data-sort="custom">Custom</button>
@@ -137,6 +122,25 @@
     <p class="footnote">Your sites are saved in this browser only. Export them to move them to another device.</p>
     <input id="import-file" type="file" accept="application/json,.json" hidden>
     <p class="footnote error" id="settings-error" role="alert" hidden></p>
+
+    </div>
+
+    <h3 class="group-title">Owner</h3>
+    <div class="group" id="sync-connected" hidden>
+      <div class="row">
+        <div class="site-label"><strong id="sync-repo"></strong><small id="sync-status"></small></div>
+        <button type="button" class="text-btn" id="sync-now">Sync Now</button>
+      </div>
+      <button type="button" class="row action destructive" id="sync-disconnect" data-confirm="Confirm Disconnect">Disconnect This Device</button>
+    </div>
+    <form id="sync-form" class="group">
+      <label class="row field"><span>Repo</span><input name="repo" placeholder="owner/repo" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+      <label class="row field"><span>Access Key</span><input name="token" type="password" placeholder="github_pat_…" autocomplete="off" required></label>
+      <button type="submit" class="row action">Unlock Editing on This Device</button>
+    </form>
+    <p class="footnote viewer-only">Everyone sees the same published list. Only the owner can change it, by entering their GitHub access key here once per device.</p>
+    <p class="footnote owner-only">Your changes are published to everyone about a minute after you make them. Wallpapers stay on each device.</p>
+    <p class="footnote error" id="sync-error" role="alert" hidden></p>
 
     <h3 class="group-title">Ad Blocking</h3>
     <p class="footnote">Brave Shields blocks ads on every site you open. To change blocking for one site, use the lion icon in Brave’s address bar. The README lists the recommended settings.</p>

@@ -40,7 +40,7 @@ js/nav.js              arrow-key (D-pad) spatial navigation
 js/dialogs.js          "Add site" and Settings dialogs
 js/icons.js            favicon lookup with fallbacks and caching
 js/wallpaper.js        wallpaper upload, storage and blur/dim
-js/sync.js             private GitHub sync of the site list
+js/sync.js             owner editing: commits sites.json through the GitHub API
 js/store.js            site list storage and validation
 sites.json             default site list (first run only)
 manifest.webmanifest   makes it installable as an app
@@ -159,21 +159,20 @@ Format (comments are explanation only, JSON doesn't allow them):
 
 Icons are tried in this order: `icon`, then the site's `apple-touch-icon.png` (sharp at TV size), then Google's favicon service at 256px, then `/favicon.ico`. If none load, the tile shows a letter. The source that worked is remembered, so missing icons aren't requested again.
 
-## Sync across devices (private)
+## Your published list (everyone sees it, only you edit)
 
-Your sites, favourites and sort settings can be kept in a **private GitHub repo**, so they're the same on your desktop, phone and Pi. Only devices that have your access key can see or change them. Anyone else who opens the launcher's address sees only the demo sites. Wallpapers stay on each device.
+The site list lives in `sites.json` in this repo, and GitHub Pages serves it. **Everyone** who opens the launcher sees that list, including your favourites and sort order, and can't change it: there's no Add tile and no editing in Settings. Only devices that have **your access key** can edit, and their changes are committed straight to `sites.json`. GitHub Pages republishes in about a minute. Wallpapers are personal to each device.
 
-One-time setup:
+Unlock editing on a device:
 
-1. Create a **private** repo, e.g. `homescreen-data`. It can be empty.
-2. Create an access key: GitHub → Settings → Developer settings → **Fine-grained personal access tokens** → *Generate new token* (github.com/settings/personal-access-tokens/new).
-   - *Repository access*: **Only select repositories** → `homescreen-data`
+1. Create an access key (once): GitHub → Settings → Developer settings → **Fine-grained personal access tokens** → *Generate new token* (github.com/settings/personal-access-tokens/new).
+   - *Repository access*: **Only select repositories** → this repo (`Homescreen`)
    - *Permissions → Repository permissions → Contents*: **Read and write**. Nothing else is needed.
-   - *Expiration*: choose what you like. When the key expires, make a new one and paste it in again.
-3. In HomeScreen, open Settings → **Sync**, enter `your-name/homescreen-data` and the key, then press *Connect This Device*. If the repo is empty, the first device's list becomes the shared one.
-4. Repeat step 3 on every other device. On a phone, it's easiest to send yourself the key with a password manager or AirDrop.
+   - Copy the key and keep it in your password manager. GitHub only shows it once.
+2. In the launcher, open Settings → **Owner**. The repo is filled in for you on GitHub Pages. Paste the key and press *Unlock Editing on This Device*.
+3. Repeat on each device you edit from. *Disconnect This Device* returns it to the read-only view. Revoking the key on GitHub locks every device at once.
 
-How it works: each change is saved to `sites.json` in that repo about a second after you make it, and each save is one commit, so you also get a history of changes. Every device fetches the latest list when the launcher opens or comes back to the foreground. The key is stored only in that browser and is sent only to `api.github.com`. To remove a device, use *Disconnect This Device*, or revoke the key on GitHub to cut off every device at once.
+The key is stored only in that browser and only sent to `api.github.com`. Anyone with the key can edit the list, so don't share it. Note that the list is public: anyone can read `sites.json` in the repo.
 
 ## Raspberry Pi: boot straight into HomeScreen
 

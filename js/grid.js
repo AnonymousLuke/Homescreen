@@ -15,7 +15,7 @@ const FAVOURITES = 'Favourites';
  * @param {{ sort: import('./store.js').SortMode, showCategories: boolean,
  *           usage: Record<string, { count: number, last: number }> }} opts
  */
-export function renderGrid(root, sites, query, { sort, showCategories, usage }) {
+export function renderGrid(root, sites, query, { sort, showCategories, usage, readOnly }) {
   const q = query.trim().toLowerCase();
   const visible = sortSites(
     q ? sites.filter((s) => s.name.toLowerCase().includes(q) || (s.category ?? '').toLowerCase().includes(q)) : sites,
@@ -74,7 +74,7 @@ export function renderGrid(root, sites, query, { sort, showCategories, usage }) 
     const grid = document.createElement('div');
     grid.className = 'grid';
     for (const site of list) grid.append(tile(site));
-    if (index === entries.length - 1) grid.append(addTile()); // Add tile goes last
+    if (index === entries.length - 1 && !readOnly) grid.append(addTile()); // Add tile goes last
     section.append(grid);
     frag.append(section);
   });
