@@ -19,7 +19,15 @@
       "id": "movy",
       "name": "Movy",
       "url": "https://www.movy.sx/",
-      "category": "Movies & TV"
+      "category": "Movies & TV",
+      "logo": {
+        "text": "Movy",
+        "font": "system",
+        "size": 150,
+        "bg": "#d30f45",
+        "color": "#ffffff",
+        "style": "apple"
+      }
     },
     {
       "id": "vumeto",
