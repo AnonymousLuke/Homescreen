@@ -16,6 +16,11 @@
       }
     },
     {
+      "id": "disney-plus",
+      "name": "Disney Plus",
+      "url": "https://cinejoy.pk/provider/337"
+    },
+    {
       "id": "movy",
       "name": "Movy",
       "url": "https://www.movy.sx/",
@@ -42,11 +47,6 @@
         "color": "#ffffff",
         "style": "apple"
       }
-    },
-    {
-      "id": "disney-plus",
-      "name": "Disney Plus",
-      "url": "https://cinejoy.pk/provider/337"
     },
     {
       "id": "classic-films",
