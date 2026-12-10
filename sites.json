@@ -27,6 +27,7 @@
   ],
   "prefs": {
     "sort": "custom",
-    "showCategories": false
+    "showCategories": true,
+    "searchSite": ""
   }
 }
