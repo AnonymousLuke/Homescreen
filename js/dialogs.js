@@ -1,17 +1,17 @@
 // "Add site" and "Settings" dialogs. Both use native <dialog>, so Escape
 // closes them and focus is trapped inside while open.
 
-import { PRESETS, getWallpaperPrefs, setWallpaperPrefs, listPhotos, addPhoto, deletePhoto, applyWallpaper, publishedBackground, published, photoBase64 } from './wallpaper.js?v=17';
-import { putFile } from './sync.js?v=17';
-import { getSyncConfig } from './sync.js?v=17';
-import { titleLinks, suggestSearchUrl, searchTitles, fetchArtwork } from './titles.js?v=17';
-import { textLogo, pictureLogo } from './grid.js?v=17';
-import { appleLogo } from './applelogo.js?v=17';
-import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl, normalizeUrl, cleanLogo, FONTS } from './store.js?v=17';
+import { PRESETS, getWallpaperPrefs, setWallpaperPrefs, listPhotos, addPhoto, deletePhoto, applyWallpaper, publishedBackground, published, photoBase64 } from './wallpaper.js?v=18';
+import { putFile } from './sync.js?v=18';
+import { getSyncConfig } from './sync.js?v=18';
+import { titleLinks, suggestSearchUrl, searchTitles, fetchArtwork } from './titles.js?v=18';
+import { textLogo, pictureLogo, rememberUpload } from './grid.js?v=18';
+import { appleLogo } from './applelogo.js?v=18';
+import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl, normalizeUrl, cleanLogo, FONTS } from './store.js?v=18';
 
 /**
- * @param {{ getSites: () => import('./store.js?v=17').Site[],
- *           setSites: (sites: import('./store.js?v=17').Site[], focusId?: string) => void }} app
+ * @param {{ getSites: () => import('./store.js?v=18').Site[],
+ *           setSites: (sites: import('./store.js?v=18').Site[], focusId?: string) => void }} app
  */
 export function setupDialogs(app) {
   const addDialog = /** @type {HTMLDialogElement} */ (document.getElementById('add-dialog'));
@@ -516,6 +516,7 @@ export function setupDialogs(app) {
             const path = `logos/${id}.png`;
             await putFile(path, picture.src.split(',')[1], `Update logo for ${name}`);
             pic.src = `${path}?v=${Date.now().toString(36)}`;
+            rememberUpload(pic.src, picture.src);
           }
         }
         if (editor.id) {

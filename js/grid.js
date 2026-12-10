@@ -1,8 +1,8 @@
 // Renders the home screen: one section per category, a tile per site,
 // and an "Add site" tile at the end.
 
-import { renderIcon } from './icons.js?v=17';
-import { appleLogo } from './applelogo.js?v=17';
+import { renderIcon } from './icons.js?v=18';
+import { appleLogo } from './applelogo.js?v=18';
 
 const FAVOURITES = 'Top Shelf';
 
@@ -11,9 +11,9 @@ const FAVOURITES = 'Top Shelf';
  * everything else in a grid below. Categories become headed sections only
  * when "Show Categories" is on.
  * @param {HTMLElement} root
- * @param {import('./store.js?v=17').Site[]} sites
+ * @param {import('./store.js?v=18').Site[]} sites
  * @param {string} query  current search text
- * @param {{ sort: import('./store.js?v=17').SortMode, showCategories: boolean,
+ * @param {{ sort: import('./store.js?v=18').SortMode, showCategories: boolean,
  *           usage: Record<string, { count: number, last: number }> }} opts
  */
 export function renderGrid(root, sites, query, { sort, showCategories, usage, readOnly, mine = [], linkFor = (s) => s.url, shelf }) {
@@ -166,8 +166,16 @@ export function pictureLogo(picture, onError) {
   const img = new Image();
   img.alt = '';
   img.decoding = 'async';
-  img.onerror = onError ?? null;
-  img.src = picture.src;
+  // A just-uploaded logo isn't on the site until GitHub Pages republishes
+  // (a few minutes). Use this device's copy, then GitHub's raw file meanwhile.
+  const sources = [recentUpload(picture.src), picture.src, rawUrl(picture.src)].filter(Boolean);
+  let i = 0;
+  img.onerror = () => {
+    i += 1;
+    if (i < sources.length) img.src = sources[i];
+    else onError?.();
+  };
+  img.src = sources[0];
   span.append(img);
   return span;
 }
@@ -253,4 +261,35 @@ function hue(name) {
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.codePointAt(0)) % 360;
   return h;
+}
+
+// ---- Recently uploaded pictures -----------------------------------------------------
+const UPLOADS_KEY = 'homescreen.uploads.v1';
+
+/** Remember an upload's image on this device for an hour, keyed by its site path. */
+export function rememberUpload(src, dataUrl) {
+  const now = Date.now();
+  let map = {};
+  try { map = JSON.parse(localStorage.getItem(UPLOADS_KEY) || '{}'); } catch { /* start fresh */ }
+  for (const [k, v] of Object.entries(map)) if (now - v.t > 3_600_000) delete map[k];
+  map[src] = { t: now, d: dataUrl };
+  try { localStorage.setItem(UPLOADS_KEY, JSON.stringify(map)); } catch { /* storage full: skip */ }
+}
+
+function recentUpload(src) {
+  try {
+    const hit = JSON.parse(localStorage.getItem(UPLOADS_KEY) || '{}')[src];
+    return hit && Date.now() - hit.t < 3_600_000 ? hit.d : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The same file straight from the public repo (owner.github.io/repo -> raw.githubusercontent.com). */
+function rawUrl(src) {
+  if (src.startsWith('data:')) return null;
+  const owner = location.hostname.match(/^([\w-]+)\.github\.io$/)?.[1];
+  const repo = location.pathname.split('/')[1];
+  if (!owner || !repo) return null;
+  return `https://raw.githubusercontent.com/${owner}/${repo}/HEAD/${src.split('?')[0]}`;
 }
