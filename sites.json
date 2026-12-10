@@ -19,12 +19,6 @@
       "id": "disney-plus",
       "name": "Disney Plus",
       "url": "https://cinejoy.pk/provider/337"
-    },
-    {
-      "id": "classic-films",
-      "name": "Classic Films",
-      "url": "https://archive.org/details/feature_films",
-      "category": "Movies"
     }
   ],
   "prefs": {
