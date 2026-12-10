@@ -1,20 +1,20 @@
 // HomeScreen entry point: wires up the grid, search, keyboard/D-pad,
 // dialogs and the clock.
 
-import { loadSites, saveSites, recordOpen, getUsage, getPrefs, loadMine, saveMine } from './store.js?v=11';
-import { renderGrid } from './grid.js?v=11';
-import { moveFocus, directionFor } from './nav.js?v=11';
-import { setupDialogs } from './dialogs.js?v=11';
-import { applyWallpaper } from './wallpaper.js?v=11';
-import { searchTitles, renderSuggestions, titleLinks } from './titles.js?v=11';
-import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js?v=11';
-import { validate, setPrefs } from './store.js?v=11';
+import { loadSites, saveSites, recordOpen, getUsage, getPrefs, loadMine, saveMine, getShelf, setShelf } from './store.js?v=12';
+import { renderGrid } from './grid.js?v=12';
+import { moveFocus, directionFor } from './nav.js?v=12';
+import { setupDialogs } from './dialogs.js?v=12';
+import { applyWallpaper } from './wallpaper.js?v=12';
+import { searchTitles, renderSuggestions, titleLinks } from './titles.js?v=12';
+import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js?v=12';
+import { validate, setPrefs } from './store.js?v=12';
 
 const root = document.getElementById('grid-root');
 const search = /** @type {HTMLInputElement} */ (document.getElementById('search'));
 const LAST_FOCUS = 'homescreen.last-focus';
 
-/** @type {import('./store.js?v=11').Site[]} */
+/** @type {import('./store.js?v=12').Site[]} */
 let sites = [];
 /** This visitor's own tiles (My Content), on this device only. */
 let mine = loadMine();
@@ -28,6 +28,11 @@ const app = {
     render(focusId);
   },
   toggleFavourite: (id) => toggleFavourite(id),
+  shelfIds,
+  setShelf(ids) {
+    setShelf(ids);
+    render();
+  },
   setSites(next, focusId) {
     if (!isOwner()) return; // visitors can't change the published list
     sites = next;
@@ -121,7 +126,8 @@ let titleTimer;
 
 function render(focusId) {
   const activeId = focusId ?? document.activeElement?.dataset?.id;
-  renderGrid(root, sites, search.value, { ...getPrefs(), usage: getUsage(), readOnly: !isOwner(), mine, linkFor });
+  renderGrid(root, sites, search.value, { ...getPrefs(), usage: getUsage(), readOnly: !isOwner(), mine, linkFor, shelf: getShelf() });
+  placeShelf();
   document.body.classList.toggle('searching', search.value.trim().length > 0);
   updateVeil();
   if (activeId) root.querySelector(`.tile[data-id="${CSS.escape(activeId)}"]`)?.focus();
@@ -157,10 +163,40 @@ root.addEventListener('click', (e) => {
 // favourite. On phones, use the star in Settings (iOS has no long-press event).
 root.addEventListener('contextmenu', (e) => {
   const el = e.target instanceof Element ? e.target.closest('.tile[data-id]') : null;
-  if (!el || el.dataset.mine || !isOwner()) return;
+  if (!el) return;
   e.preventDefault();
-  toggleFavourite(el.dataset.id);
+  toggleShelf(el.dataset.id);
 });
+
+/** The top shelf on this device: its own choice, or the owner's favourites. */
+function shelfIds() {
+  return getShelf() ?? sites.filter((s) => s.favorite).map((s) => s.id);
+}
+
+function toggleShelf(id) {
+  const ids = shelfIds();
+  const name = [...sites, ...mine].find((s) => s.id === id)?.name ?? 'Tile';
+  const on = ids.includes(id);
+  setShelf(on ? ids.filter((x) => x !== id) : [...ids, id]);
+  render(id);
+  toast(on ? `Removed ${name} from the Top Shelf` : `Added ${name} to the Top Shelf`);
+}
+
+// ---- Top shelf placement ---------------------------------------------------------
+// As on a TV, the shelf sits at the bottom of the first screen over a sharp
+// wallpaper, with the next row just peeking in below it.
+function placeShelf() {
+  const dock = root.querySelector('.dock');
+  const searching = search.value.trim().length > 0;
+  if (!dock || searching) {
+    root.style.removeProperty('padding-top');
+    return;
+  }
+  const peek = Math.min(window.innerHeight * 0.1, 110);
+  const top = window.innerHeight - dock.offsetHeight - peek;
+  root.style.paddingTop = `${Math.max(120, Math.round(top))}px`;
+}
+window.addEventListener('resize', () => { placeShelf(); updateVeil(); });
 
 export function toggleFavourite(id) {
   const site = sites.find((s) => s.id === id);
@@ -343,13 +379,19 @@ tick();
 // Moving focus below the top row blurs it fully, as on a TV.
 function updateVeil() {
   const inGrid = root.contains(document.activeElement) && !document.activeElement.closest('.dock');
-  const scrolled = Math.min(1, window.scrollY / (window.innerHeight * 0.4));
+  const dock = root.querySelector('.dock');
+  const range = dock ? Math.max(120, dock.offsetTop * 0.6) : window.innerHeight * 0.4;
+  const scrolled = Math.min(1, window.scrollY / range);
   const searching = document.body.classList.contains('searching');
   const t = searching || (inGrid && root.querySelector('.dock')) ? 1 : scrolled;
   document.documentElement.style.setProperty('--veil', t.toFixed(3));
 }
 window.addEventListener('scroll', updateVeil, { passive: true });
-document.addEventListener('focusin', updateVeil);
+document.addEventListener('focusin', (e) => {
+  // On the shelf the page stays at the top, so the wallpaper shows in full.
+  if (e.target instanceof Element && e.target.closest('.dock') && window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
+  updateVeil();
+});
 updateVeil();
 applyWallpaper();
 

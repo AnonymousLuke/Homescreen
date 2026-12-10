@@ -107,11 +107,13 @@ body { color: #fff; }
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: rgba(0, 0, 0, var(--wall-dim, 0.25));
-  backdrop-filter: blur(var(--wall-blur, 40px)) saturate(140%);
-  -webkit-backdrop-filter: blur(var(--wall-blur, 40px)) saturate(140%);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 40%),
+    rgba(0, 0, 0, var(--wall-dim, 0.25));
+  backdrop-filter: blur(var(--wall-blur, 40px)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--wall-blur, 40px)) saturate(160%);
   opacity: var(--veil, 0);
-  transition: opacity 0.5s var(--ease);
+  transition: opacity 0.25s linear;
 }
 
 /* ---- Control layer: glass pills ---------------------------------------- */
@@ -208,13 +210,30 @@ main {
 @media (max-width: 639px)  { main { --cols: 3; padding-top: 34vh; } }
 
 .dock {
-  margin: 0 calc(-1 * clamp(12px, 1.6vw, 28px)) clamp(28px, 4vh, 56px);
-  padding: clamp(14px, 1.8vw, 30px) clamp(12px, 1.6vw, 28px);
-  border-radius: clamp(22px, 2.4vw, 40px);
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  backdrop-filter: blur(30px) saturate(160%);
-  -webkit-backdrop-filter: blur(30px) saturate(160%);
+  position: relative;
+  margin: 0 calc(-1 * clamp(12px, 1.4vw, 26px)) clamp(36px, 6vh, 72px);
+  padding: clamp(14px, 1.6vw, 28px) clamp(12px, 1.4vw, 26px);
+  border-radius: clamp(24px, 2.6vw, 44px);
+  /* Liquid Glass: a bright, frosted frame that bends light at its edges. */
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0.16));
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.25),
+    inset 0 0 24px rgba(255, 255, 255, 0.18),
+    0 18px 50px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(40px) saturate(180%) brightness(1.08);
+  -webkit-backdrop-filter: blur(40px) saturate(180%) brightness(1.08);
+}
+/* Specular rim along the top edge */
+.dock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(120% 60% at 50% -20%, rgba(255, 255, 255, 0.35), transparent 55%);
+  pointer-events: none;
 }
 /* Names under dock tiles would spill out of the glass, so the dock keeps room. */
 .dock .grid { row-gap: 2.2rem; padding-bottom: 0.4rem; }

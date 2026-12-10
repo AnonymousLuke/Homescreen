@@ -134,6 +134,8 @@ The easiest way is from the launcher. Use the **＋ Add site** tile to add one. 
 
 If no titles appear, the dropdown says which lookup failed and why (for example a blocker or a timeout).
 
+**Top Shelf.** Like a TV, the first screen is your wallpaper with a frosted glass bar at the bottom holding up to 6 tiles; the rest of the tiles follow below, and the wallpaper blurs as you scroll or move down. Pick what goes in the bar in Settings → *Choose Top Shelf* (any shared site or My Content item), or right-click a tile on a computer. The choice is per device; without one, the bar shows the owner's favourites.
+
 **My Content.** Anyone using the page can open the My Content manager with the **+** tile (or Settings → *Manage My Content*). Search for a show or movie and press *Add*: it appears as a landscape tile with its backdrop or poster, or a generated title card when there is no artwork. Shows open on your *Open With* site; give one its own link with the pencil. *Add Website…* adds a site instead. From the search dropdown, **⋯** → *Add to My Content* also works. My Content stays on that device.
 
 **Custom logos.** In the add/edit sheet turn on *Custom Text Logo* to set the text, font, size, background and text colour, with a live preview. This works for My Content and, for the owner, for the shared sites (Settings → Sites → pencil). *Generate Apple-Style Tile* makes a clean wordmark tile (system font, deep system colour with 4.5:1 contrast, soft top light); press it again for another colour.

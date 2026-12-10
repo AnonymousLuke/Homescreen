@@ -245,3 +245,21 @@ export function loadMine() {
 export function saveMine(list) {
   localStorage.setItem(MINE_KEY, JSON.stringify(list));
 }
+
+// ---- Top shelf: which tiles sit in the glass bar, chosen per device ----------------
+const SHELF_KEY = 'homescreen.shelf.v1';
+
+/** @returns {string[] | undefined}  undefined = use the owner's favourites */
+export function getShelf() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SHELF_KEY) || 'null');
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function setShelf(ids) {
+  if (ids) localStorage.setItem(SHELF_KEY, JSON.stringify(ids));
+  else localStorage.removeItem(SHELF_KEY);
+}

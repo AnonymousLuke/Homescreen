@@ -1,16 +1,16 @@
 // "Add site" and "Settings" dialogs. Both use native <dialog>, so Escape
 // closes them and focus is trapped inside while open.
 
-import { PRESETS, getWallpaperPrefs, setWallpaperPrefs, listPhotos, addPhoto, deletePhoto, applyWallpaper } from './wallpaper.js?v=11';
-import { getSyncConfig } from './sync.js?v=11';
-import { titleLinks, suggestSearchUrl, searchTitles, fetchArtwork } from './titles.js?v=11';
-import { textLogo } from './grid.js?v=11';
-import { appleLogo } from './applelogo.js?v=11';
-import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl, normalizeUrl, cleanLogo, FONTS } from './store.js?v=11';
+import { PRESETS, getWallpaperPrefs, setWallpaperPrefs, listPhotos, addPhoto, deletePhoto, applyWallpaper } from './wallpaper.js?v=12';
+import { getSyncConfig } from './sync.js?v=12';
+import { titleLinks, suggestSearchUrl, searchTitles, fetchArtwork } from './titles.js?v=12';
+import { textLogo } from './grid.js?v=12';
+import { appleLogo } from './applelogo.js?v=12';
+import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl, normalizeUrl, cleanLogo, FONTS } from './store.js?v=12';
 
 /**
- * @param {{ getSites: () => import('./store.js?v=11').Site[],
- *           setSites: (sites: import('./store.js?v=11').Site[], focusId?: string) => void }} app
+ * @param {{ getSites: () => import('./store.js?v=12').Site[],
+ *           setSites: (sites: import('./store.js?v=12').Site[], focusId?: string) => void }} app
  */
 export function setupDialogs(app) {
   const addDialog = /** @type {HTMLDialogElement} */ (document.getElementById('add-dialog'));
@@ -27,8 +27,9 @@ export function setupDialogs(app) {
 
   const titleDialog = /** @type {HTMLDialogElement} */ (document.getElementById('title-dialog'));
   const mineDialog = /** @type {HTMLDialogElement} */ (document.getElementById('mine-dialog'));
+  const shelfDialog = /** @type {HTMLDialogElement} */ (document.getElementById('shelf-dialog'));
 
-  for (const d of [addDialog, settings, pasteDialog, titleDialog, mineDialog]) {
+  for (const d of [addDialog, settings, pasteDialog, titleDialog, mineDialog, shelfDialog]) {
     d.addEventListener('click', (e) => {
       if (e.target instanceof Element && e.target.closest('[data-close]')) d.close();
       if (e.target === d) d.close(); // click on backdrop
@@ -577,6 +578,54 @@ export function setupDialogs(app) {
   });
   document.getElementById('mine-open').addEventListener('click', () => { settings.close(); openMine(); });
 
+  // ---- Top shelf chooser ---------------------------------------------------------------
+  const SHELF_MAX = 6;
+  const shelfList = document.getElementById('shelf-list');
+  const shelfAdd = document.getElementById('shelf-add');
+  function renderShelf(focus) {
+    const all = [...app.getSites(), ...app.getMine()];
+    const ids = app.shelfIds().filter((id) => all.some((t) => t.id === id));
+    const nameOf = (id) => all.find((t) => t.id === id)?.name ?? id;
+    document.getElementById('shelf-empty').hidden = ids.length > 0;
+    shelfList.hidden = ids.length === 0;
+    const save = (next, focusSel) => { app.setShelf(next); renderShelf(focusSel); };
+    shelfList.replaceChildren(...ids.map((id, i) => {
+      const li = document.createElement('li');
+      li.className = 'row';
+      const move = (d) => { const n = [...ids]; n.splice(i, 1); n.splice(i + d, 0, id); save(n, `#shelf-list li:nth-child(${i + d + 1}) button:nth-of-type(${d < 0 ? 1 : 2})`); };
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'text-btn destructive';
+      remove.textContent = 'Remove';
+      remove.addEventListener('click', () => save(ids.filter((x) => x !== id), '#shelf-list button'));
+      li.append(label(nameOf(id), id.startsWith('my-') ? 'My Content' : ''),
+        button(CHEVRON_UP, `Move ${nameOf(id)} Left`, i === 0, () => move(-1)),
+        button(CHEVRON_DOWN, `Move ${nameOf(id)} Right`, i === ids.length - 1, () => move(1)),
+        remove);
+      return li;
+    }));
+    const full = ids.length >= SHELF_MAX;
+    shelfAdd.replaceChildren(...all.filter((t) => !ids.includes(t.id)).map((t) => {
+      const li = document.createElement('li');
+      li.className = 'row';
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'text-btn strong';
+      add.textContent = 'Add';
+      add.disabled = full;
+      add.addEventListener('click', () => save([...ids, t.id], '#shelf-add button:not(:disabled)'));
+      li.append(label(t.name, t.id.startsWith('my-') ? 'My Content' : t.category ?? ''), add);
+      return li;
+    }));
+    if (focus) /** @type {HTMLElement} */ (shelfDialog.querySelector(focus))?.focus();
+  }
+  document.getElementById('shelf-open').addEventListener('click', () => {
+    settings.close();
+    renderShelf();
+    shelfDialog.showModal();
+  });
+  document.getElementById('shelf-default').addEventListener('click', () => { app.setShelf(null); renderShelf(); });
+
   // ---- My Content list (Settings) ---------------------------------------------------
   const mineList = document.getElementById('mine-list');
   function renderMineList() {
@@ -699,7 +748,7 @@ export function setupDialogs(app) {
     renderSiteList();
   });
 
-  return { openAdd, openSettings, openTitle, openMine, isOpen: () => addDialog.open || settings.open || pasteDialog.open || titleDialog.open || mineDialog.open };
+  return { openAdd, openSettings, openTitle, openMine, isOpen: () => addDialog.open || settings.open || pasteDialog.open || titleDialog.open || mineDialog.open || shelfDialog.open };
 }
 
 const sym = (d) => `<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;

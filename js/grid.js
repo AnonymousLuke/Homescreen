@@ -1,31 +1,36 @@
 // Renders the home screen: one section per category, a tile per site,
 // and an "Add site" tile at the end.
 
-import { renderIcon } from './icons.js?v=11';
-import { appleLogo } from './applelogo.js?v=11';
+import { renderIcon } from './icons.js?v=12';
+import { appleLogo } from './applelogo.js?v=12';
 
-const FAVOURITES = 'Favourites';
+const FAVOURITES = 'Top Shelf';
 
 /**
  * Layout, like a TV home screen: favourites in a glass dock along the top,
  * everything else in a grid below. Categories become headed sections only
  * when "Show Categories" is on.
  * @param {HTMLElement} root
- * @param {import('./store.js?v=11').Site[]} sites
+ * @param {import('./store.js?v=12').Site[]} sites
  * @param {string} query  current search text
- * @param {{ sort: import('./store.js?v=11').SortMode, showCategories: boolean,
+ * @param {{ sort: import('./store.js?v=12').SortMode, showCategories: boolean,
  *           usage: Record<string, { count: number, last: number }> }} opts
  */
-export function renderGrid(root, sites, query, { sort, showCategories, usage, readOnly, mine = [], linkFor = (s) => s.url }) {
+export function renderGrid(root, sites, query, { sort, showCategories, usage, readOnly, mine = [], linkFor = (s) => s.url, shelf }) {
   const q = query.trim().toLowerCase();
-  const myVisible = q ? mine.filter((s) => s.name.toLowerCase().includes(q)) : mine;
+  // Top shelf: the ids this device chose, or the owner's favourites.
+  const shelfIds = shelf ?? sites.filter((s) => s.favorite).map((s) => s.id);
+  const onShelf = new Set(shelfIds);
+  const byId = new Map([...sites.map((s) => [s.id, s]), ...mine.map((m) => [m.id, m])]);
+  const match = (s) => !q || s.name.toLowerCase().includes(q) || (s.category ?? '').toLowerCase().includes(q);
+  const myVisible = mine.filter((m) => !onShelf.has(m.id) && match(m));
   const visible = sortSites(
     q ? sites.filter((s) => s.name.toLowerCase().includes(q) || (s.category ?? '').toLowerCase().includes(q)) : sites,
     sort,
     usage,
   );
-  const favourites = visible.filter((s) => s.favorite);
-  const rest = visible.filter((s) => !s.favorite);
+  const favourites = shelfIds.map((id) => byId.get(id)).filter((s) => s && match(s));
+  const rest = visible.filter((s) => !onShelf.has(s.id));
 
   const frag = document.createDocumentFragment();
 
@@ -35,7 +40,10 @@ export function renderGrid(root, sites, query, { sort, showCategories, usage, re
     dock.setAttribute('aria-label', FAVOURITES);
     const grid = document.createElement('div');
     grid.className = 'grid';
-    for (const site of favourites) grid.append(tile(site));
+    for (const s of favourites) {
+      const isMine = s.id.startsWith('my-');
+      grid.append(tile(isMine && s.kind === 'title' ? { ...s, url: linkFor(s) } : s, isMine));
+    }
     dock.append(grid);
     frag.append(dock);
   }
@@ -71,7 +79,7 @@ export function renderGrid(root, sites, query, { sort, showCategories, usage, re
   if (showCategories) {
     for (const site of sites) {
       const key = site.category ?? '';
-      if (!site.favorite && rest.includes(site) && !groups.has(key)) groups.set(key, []);
+      if (rest.includes(site) && !groups.has(key)) groups.set(key, []);
     }
     for (const site of rest) groups.get(site.category ?? '').push(site);
     if (groups.has('') && groups.size > 1) {

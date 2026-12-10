@@ -13,8 +13,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="launcher.css?v=11">
-  <script type="module" src="js/main.js?v=11"></script>
+  <link rel="stylesheet" href="launcher.css?v=12">
+  <script type="module" src="js/main.js?v=12"></script>
 </head>
 <body>
   <!-- Wallpaper: sharp at the top, blurred and dimmed under the grid. -->
@@ -75,6 +75,23 @@
       <button type="button" class="row action" id="mine-add-site">Add Website…</button>
     </div>
     <p class="footnote">Shows open on your Open With site (Settings → Title Search) unless you give them their own link with the pencil. Only this device sees My Content.</p>
+  </dialog>
+
+  <dialog id="shelf-dialog" class="sheet" aria-labelledby="shelf-title">
+    <div class="sheet-bar">
+      <span></span>
+      <h2 id="shelf-title">Top Shelf</h2>
+      <button type="button" class="text-btn strong" data-close>Done</button>
+    </div>
+    <h3 class="group-title">In the Bar</h3>
+    <ul id="shelf-list" class="group"></ul>
+    <p class="footnote" id="shelf-empty">Empty. Add tiles below.</p>
+    <h3 class="group-title">Add</h3>
+    <ul id="shelf-add" class="group"></ul>
+    <div class="group spaced">
+      <button type="button" class="row action" id="shelf-default">Use the Default (Owner’s Favourites)</button>
+    </div>
+    <p class="footnote">Up to 6 tiles. This choice stays on this device.</p>
   </dialog>
 
   <dialog id="add-dialog" class="sheet" aria-labelledby="add-title">
@@ -152,6 +169,12 @@
     <input id="wall-file" type="file" accept="image/*" hidden>
     <p class="footnote">Blur and Dim apply below the top row, so tiles stay readable. Photos stay on this device.</p>
     <p class="footnote error" id="wall-error" role="alert" hidden></p>
+
+    <h3 class="group-title">Top Shelf</h3>
+    <div class="group">
+      <button type="button" class="row action" id="shelf-open">Choose Top Shelf…</button>
+    </div>
+    <p class="footnote">The glass bar at the bottom of the first screen. Pick up to 6 tiles for this device. On a computer you can also right-click any tile.</p>
 
     <h3 class="group-title">My Content</h3>
     <div class="group">
