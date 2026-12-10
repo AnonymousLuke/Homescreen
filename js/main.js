@@ -1,20 +1,20 @@
 // HomeScreen entry point: wires up the grid, search, keyboard/D-pad,
 // dialogs and the clock.
 
-import { loadSites, saveSites, recordOpen, getUsage, getPrefs, loadMine, saveMine, getShelf, setShelf } from './store.js?v=13';
-import { renderGrid } from './grid.js?v=13';
-import { moveFocus, directionFor } from './nav.js?v=13';
-import { setupDialogs } from './dialogs.js?v=13';
-import { applyWallpaper } from './wallpaper.js?v=13';
-import { searchTitles, renderSuggestions, titleLinks } from './titles.js?v=13';
-import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js?v=13';
-import { validate, setPrefs } from './store.js?v=13';
+import { loadSites, saveSites, recordOpen, getUsage, getPrefs, loadMine, saveMine, getShelf, setShelf } from './store.js?v=14';
+import { renderGrid } from './grid.js?v=14';
+import { moveFocus, directionFor } from './nav.js?v=14';
+import { setupDialogs } from './dialogs.js?v=14';
+import { applyWallpaper } from './wallpaper.js?v=14';
+import { searchTitles, renderSuggestions, titleLinks } from './titles.js?v=14';
+import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js?v=14';
+import { validate, setPrefs } from './store.js?v=14';
 
 const root = document.getElementById('grid-root');
 const search = /** @type {HTMLInputElement} */ (document.getElementById('search'));
 const LAST_FOCUS = 'homescreen.last-focus';
 
-/** @type {import('./store.js?v=13').Site[]} */
+/** @type {import('./store.js?v=14').Site[]} */
 let sites = [];
 /** This visitor's own tiles (My Content), on this device only. */
 let mine = loadMine();
@@ -77,6 +77,7 @@ function applyRemote(data) {
     return;
   }
   if (data.prefs) setPrefs(data.prefs);
+  applyWallpaper();
   saveSites(sites);
   render();
 }
@@ -96,7 +97,7 @@ async function loadPublished() {
     const res = await fetch('sites.json', { cache: 'no-cache' });
     const data = await res.json();
     sites = validate(data);
-    if (data.prefs) setPrefs(data.prefs);
+    if (data.prefs) { setPrefs(data.prefs); applyWallpaper(); }
   } catch (err) {
     console.warn('Could not load the published list', err);
   }

@@ -697,6 +697,7 @@ a.row.action { text-decoration: none; }
 /* ---- My Content, custom logos, show artwork ---- */
 .tile-card { container-type: size; }
 .text-logo {
+  isolation: isolate;
   position: absolute;
   inset: 0;
   display: grid;
@@ -844,4 +845,18 @@ input[role="switch"]:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
   position: absolute !important;
   width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+
+/* Tiles with their own artwork or logo: no white card showing at the corners. */
+.tile-card:has(.text-logo), .tile-card.art-card { background: transparent; }
+.tile-card { isolation: isolate; -webkit-mask-image: -webkit-radial-gradient(white, black); }
+.text-logo { border-radius: inherit; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; word-break: normal; }
+.text-logo .logo-word {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  overflow: hidden; text-wrap: balance;
+}
+.text-logo.apple { background: var(--logo-bg); }
+.text-logo.apple::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), transparent 55%);
 }

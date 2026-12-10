@@ -26,8 +26,8 @@ export function disconnect() {
   saveConfig(null);
 }
 
-async function api(config, method, body, sha) {
-  const res = await fetch(`${API}/repos/${config.repo}/contents/${PATH}`, {
+async function api(config, method, body, sha, path = PATH) {
+  const res = await fetch(`${API}/repos/${config.repo}/contents/${path}`, {
     method,
     cache: 'no-store',
     headers: {
@@ -117,4 +117,13 @@ export function schedulePush(getData) {
       onStatus('error', err.message);
     }
   }, 1200);
+}
+
+/** Upload a binary file (base64) to the repo, replacing any existing copy. */
+export async function putFile(path, base64, message, config = getSyncConfig()) {
+  if (!config) throw new Error('Unlock editing on this device first.');
+  const head = await api(config, 'GET', undefined, undefined, path);
+  const sha = head.ok ? (await head.json()).sha : undefined;
+  const res = await api(config, 'PUT', { message, content: base64 }, sha, path);
+  if (!res.ok) throw new Error(`Uploading to GitHub failed (${res.status}).`);
 }

@@ -1,16 +1,17 @@
 // "Add site" and "Settings" dialogs. Both use native <dialog>, so Escape
 // closes them and focus is trapped inside while open.
 
-import { PRESETS, getWallpaperPrefs, setWallpaperPrefs, listPhotos, addPhoto, deletePhoto, applyWallpaper } from './wallpaper.js?v=13';
-import { getSyncConfig } from './sync.js?v=13';
-import { titleLinks, suggestSearchUrl, searchTitles, fetchArtwork } from './titles.js?v=13';
-import { textLogo } from './grid.js?v=13';
-import { appleLogo } from './applelogo.js?v=13';
-import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl, normalizeUrl, cleanLogo, FONTS } from './store.js?v=13';
+import { PRESETS, getWallpaperPrefs, setWallpaperPrefs, listPhotos, addPhoto, deletePhoto, applyWallpaper, publishedBackground, published, photoBase64 } from './wallpaper.js?v=14';
+import { putFile } from './sync.js?v=14';
+import { getSyncConfig } from './sync.js?v=14';
+import { titleLinks, suggestSearchUrl, searchTitles, fetchArtwork } from './titles.js?v=14';
+import { textLogo } from './grid.js?v=14';
+import { appleLogo } from './applelogo.js?v=14';
+import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl, normalizeUrl, cleanLogo, FONTS } from './store.js?v=14';
 
 /**
- * @param {{ getSites: () => import('./store.js?v=13').Site[],
- *           setSites: (sites: import('./store.js?v=13').Site[], focusId?: string) => void }} app
+ * @param {{ getSites: () => import('./store.js?v=14').Site[],
+ *           setSites: (sites: import('./store.js?v=14').Site[], focusId?: string) => void }} app
  */
 export function setupDialogs(app) {
   const addDialog = /** @type {HTMLDialogElement} */ (document.getElementById('add-dialog'));
@@ -340,7 +341,9 @@ export function setupDialogs(app) {
     dim.value = String(prefs.dim);
     thumbUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
     const photos = await listPhotos().catch(() => []);
+    const pubBg = publishedBackground();
     const options = [
+      ...(pubBg ? [{ id: 'published', label: 'For Everyone', bg: pubBg }] : []),
       ...photos.map((p) => {
         const url = URL.createObjectURL(p.blob);
         thumbUrls.push(url);
@@ -365,7 +368,37 @@ export function setupDialogs(app) {
       return b;
     }));
     wallDelete.hidden = !prefs.id.startsWith('photo:');
+    wallPublish.hidden = prefs.id === 'published';
   }
+
+  // Owner: make the current wallpaper the one everyone sees (unless they pick their own).
+  const wallPublish = /** @type {HTMLButtonElement} */ (document.getElementById('wall-publish-btn'));
+  wallPublish.addEventListener('click', async () => {
+    const prefs = getWallpaperPrefs();
+    wallError.hidden = true;
+    wallPublish.disabled = true;
+    const label = wallPublish.textContent;
+    wallPublish.textContent = 'Publishing…';
+    try {
+      let wallpaper;
+      if (prefs.id.startsWith('photo:')) {
+        await putFile('wallpaper.jpg', await photoBase64(prefs.id), 'Update wallpaper from HomeScreen');
+        wallpaper = { src: `wallpaper.jpg?v=${Date.now().toString(36)}`, blur: prefs.blur, dim: prefs.dim };
+      } else {
+        wallpaper = { preset: prefs.id.replace('preset:', ''), blur: prefs.blur, dim: prefs.dim };
+      }
+      setPrefs({ wallpaper });
+      app.refresh(); // publishes sites.json with the new wallpaper
+      wallPublish.textContent = 'Published. Live in about a minute';
+      setTimeout(() => { wallPublish.textContent = label; renderWallpapers(); }, 2500);
+    } catch (err) {
+      wallError.textContent = err.message;
+      wallError.hidden = false;
+      wallPublish.textContent = label;
+    } finally {
+      wallPublish.disabled = false;
+    }
+  });
 
   for (const input of [blur, dim]) {
     input.addEventListener('input', () => {

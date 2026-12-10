@@ -14,21 +14,52 @@ export const PRESETS = {
   graphite: 'radial-gradient(at 25% 15%, #5b6170 0, transparent 55%), radial-gradient(at 80% 80%, #2a2e38 0, transparent 55%), #3a3f4b',
 };
 
-const DEFAULTS = { id: 'preset:dusk', blur: 40, dim: 25 };
+import { getPrefs } from './store.js?v=14';
 
-/** @returns {{ id: string, blur: number, dim: number }} */
+/** The owner's published wallpaper, if any (from the shared sites.json). */
+export function published() {
+  return getPrefs().wallpaper;
+}
+
+function saved() {
+  try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); } catch { return {}; }
+}
+
+/**
+ * This device's choice, falling back to the owner's wallpaper for everyone,
+ * then to the built-in Dusk.
+ * @returns {{ id: string, blur: number, dim: number }}
+ */
 export function getWallpaperPrefs() {
-  try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') };
-  } catch {
-    return { ...DEFAULTS };
-  }
+  const pub = published();
+  const base = pub ? { id: 'published', blur: pub.blur, dim: pub.dim } : { id: 'preset:dusk', blur: 40, dim: 25 };
+  const mine = saved();
+  if (mine.id === 'published' && !pub) delete mine.id;
+  return { ...base, ...mine };
 }
 
 export function setWallpaperPrefs(patch) {
-  const next = { ...getWallpaperPrefs(), ...patch };
-  localStorage.setItem(PREFS_KEY, JSON.stringify(next));
-  return next;
+  localStorage.setItem(PREFS_KEY, JSON.stringify({ ...saved(), ...patch }));
+  return getWallpaperPrefs();
+}
+
+/** Base64 of a stored photo, for uploading it as everyone's wallpaper. */
+export async function photoBase64(id) {
+  const photo = (await listPhotos()).find((p) => p.id === id);
+  if (!photo) throw new Error('That photo is no longer on this device.');
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1]);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(photo.blob);
+  });
+}
+
+/** CSS background for the published wallpaper. */
+export function publishedBackground() {
+  const pub = published();
+  if (!pub) return null;
+  return pub.src ? `center / cover no-repeat url("${pub.src}")` : PRESETS[pub.preset] ?? null;
 }
 
 // ---- IndexedDB ---------------------------------------------------------------
@@ -87,7 +118,7 @@ let currentUrl = null;
 export async function applyWallpaper() {
   const prefs = getWallpaperPrefs();
   const root = document.documentElement;
-  let background = PRESETS[prefs.id.replace('preset:', '')] ?? null;
+  let background = prefs.id === 'published' ? publishedBackground() : PRESETS[prefs.id.replace('preset:', '')] ?? null;
 
   if (prefs.id.startsWith('photo:')) {
     const photos = await listPhotos().catch(() => []);

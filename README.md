@@ -134,6 +134,8 @@ The easiest way is from the launcher. Use the **＋ Add site** tile to add one. 
 
 If no titles appear, the dropdown says which lookup failed and why (for example a blocker or a timeout).
 
+**Wallpaper for everyone (owner).** On an unlocked device, pick or upload a wallpaper and press Settings → *Use This Wallpaper for Everyone*. Photos are uploaded to the repo as `wallpaper.jpg`; blur and dim go with it. Visitors see it unless they choose their own (it appears first in their picker as *For Everyone*).
+
 **Top Shelf.** Like a TV, the first screen is your wallpaper with a frosted glass bar at the bottom holding up to 6 tiles; the rest of the tiles follow below, and the wallpaper blurs as you scroll or move down. Pick what goes in the bar in Settings → *Choose Top Shelf* (any shared site or My Content item), or right-click a tile on a computer. The choice is per device; without one, the bar shows the owner's favourites.
 
 **My Content.** Anyone using the page can open the My Content manager with the **+** tile (or Settings → *Manage My Content*). Search for a show or movie and press *Add*: it appears as a landscape tile with its backdrop or poster, or a generated title card when there is no artwork. Shows open on your *Open With* site; give one its own link with the pencil. *Add Website…* adds a site instead. From the search dropdown, **⋯** → *Add to My Content* also works. My Content stays on that device.

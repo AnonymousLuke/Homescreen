@@ -14,7 +14,7 @@ function hash(text) {
 /**
  * @param {string} name
  * @param {{ seed?: number, sub?: string }} [opts]  seed > 0 picks the next colours
- * @returns {import('./store.js?v=13').Logo}
+ * @returns {import('./store.js?v=14').Logo}
  */
 export function appleLogo(name, { seed = 0, sub } = {}) {
   const text = name.trim().replace(/\s+/g, ' ').slice(0, 40) || '?';
@@ -22,7 +22,7 @@ export function appleLogo(name, { seed = 0, sub } = {}) {
   return {
     text,
     font: 'system',
-    size: n <= 6 ? 150 : n <= 12 ? 115 : n <= 20 ? 90 : 70,
+    size: n <= 6 ? 150 : n <= 12 ? 115 : n <= 20 ? 85 : n <= 32 ? 65 : 55,
     bg: PALETTE[(hash(text) + seed) % PALETTE.length],
     color: '#ffffff',
     style: 'apple',

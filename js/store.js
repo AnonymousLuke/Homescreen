@@ -127,6 +127,7 @@ export function getPrefs() {
     sort: ['custom', 'name', 'recent', 'most'].includes(prefs.sort) ? prefs.sort : 'custom',
     showCategories: prefs.showCategories === true,
     searchSite: typeof prefs.searchSite === 'string' ? prefs.searchSite : '',
+    wallpaper: cleanWallpaper(prefs.wallpaper),
   };
 }
 
@@ -262,4 +263,14 @@ export function getShelf() {
 export function setShelf(ids) {
   if (ids) localStorage.setItem(SHELF_KEY, JSON.stringify(ids));
   else localStorage.removeItem(SHELF_KEY);
+}
+
+/** The owner's wallpaper for everyone: a photo in the repo, or a built-in one. */
+function cleanWallpaper(w) {
+  if (!w || typeof w !== 'object') return undefined;
+  const num = (v, d) => (Number.isFinite(Number(v)) ? Math.min(80, Math.max(0, Number(v))) : d);
+  const src = typeof w.src === 'string' && /^wallpaper\.jpg(\?v=\w+)?$/.test(w.src) ? w.src : undefined;
+  const preset = typeof w.preset === 'string' && /^\w+$/.test(w.preset) ? w.preset : undefined;
+  if (!src && !preset) return undefined;
+  return { src, preset, blur: num(w.blur, 40), dim: num(w.dim, 25) };
 }
