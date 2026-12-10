@@ -1,20 +1,20 @@
 // HomeScreen entry point: wires up the grid, search, keyboard/D-pad,
 // dialogs and the clock.
 
-import { loadSites, saveSites, recordOpen, getUsage, getPrefs, loadMine, saveMine, getShelf, setShelf } from './store.js?v=16';
-import { renderGrid } from './grid.js?v=16';
-import { moveFocus, directionFor } from './nav.js?v=16';
-import { setupDialogs } from './dialogs.js?v=16';
-import { applyWallpaper } from './wallpaper.js?v=16';
-import { searchTitles, renderSuggestions, titleLinks } from './titles.js?v=16';
-import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js?v=16';
-import { validate, setPrefs } from './store.js?v=16';
+import { loadSites, saveSites, recordOpen, getUsage, getPrefs, loadMine, saveMine, getShelf, setShelf } from './store.js?v=17';
+import { renderGrid } from './grid.js?v=17';
+import { moveFocus, directionFor } from './nav.js?v=17';
+import { setupDialogs } from './dialogs.js?v=17';
+import { applyWallpaper } from './wallpaper.js?v=17';
+import { searchTitles, renderSuggestions, titleLinks } from './titles.js?v=17';
+import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js?v=17';
+import { validate, setPrefs } from './store.js?v=17';
 
 const root = document.getElementById('grid-root');
 const search = /** @type {HTMLInputElement} */ (document.getElementById('search'));
 const LAST_FOCUS = 'homescreen.last-focus';
 
-/** @type {import('./store.js?v=16').Site[]} */
+/** @type {import('./store.js?v=17').Site[]} */
 let sites = [];
 /** This visitor's own tiles (My Content), on this device only. */
 let mine = loadMine();
@@ -402,6 +402,25 @@ document.addEventListener('focusin', (e) => {
 });
 updateVeil();
 applyWallpaper();
+
+// ---- Updates -------------------------------------------------------------------
+// GitHub Pages lets browsers keep files for 10 minutes, and Brave on iPhone has
+// no service worker to refresh them. So ask for the current version (never
+// cached) and, if this page is older, reload it from a fresh address.
+const VERSION = 17;
+async function checkForUpdate() {
+  try {
+    const res = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+    const { v } = await res.json();
+    const url = new URL(location.href);
+    if (v > VERSION && url.searchParams.get('v') !== String(v)) {
+      url.searchParams.set('v', String(v));
+      location.replace(url.href);
+    }
+  } catch { /* offline: keep this version */ }
+}
+checkForUpdate();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
 
 // ---- Start -------------------------------------------------------------------
 async function start() {
