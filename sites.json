@@ -1,12 +1,6 @@
 {
   "sites": [
     {
-      "id": "youtube",
-      "name": "YouTube",
-      "url": "https://www.youtube.com/",
-      "category": "TV"
-    },
-    {
       "id": "nasa-plus",
       "name": "NASA+",
       "url": "https://plus.nasa.gov/",
