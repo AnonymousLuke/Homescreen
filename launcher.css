@@ -870,3 +870,14 @@ input[role="switch"]:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
 .row > .grow { flex: 1; }
 .segmented.mini { flex: none; width: 9rem; }
 .segmented.mini button { min-height: 2rem; }
+
+/* Phones in portrait: the status bar already shows the time, so the search
+ * bar takes the full width and nothing runs off the right edge. */
+@media (max-width: 639px) {
+  .topbar { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  #clock { display: none; }
+  .search-wrap { flex: 1; min-width: 0; }
+  .search-wrap .glass-bar { width: 100%; }
+  .search-field { flex: 1; width: auto; min-width: 0; }
+  .dock { margin-left: -8px; margin-right: -8px; }
+}

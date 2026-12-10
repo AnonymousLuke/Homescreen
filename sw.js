@@ -1,7 +1,7 @@
 // Service worker: caches the launcher's own files so the home screen opens
 // instantly and works offline. It never touches requests to other sites.
 
-const CACHE = 'homescreen-v18';
+const CACHE = 'homescreen-v19';
 const SHELL = [
   './',
   'index.html',

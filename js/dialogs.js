@@ -1,17 +1,17 @@
 // "Add site" and "Settings" dialogs. Both use native <dialog>, so Escape
 // closes them and focus is trapped inside while open.
 
-import { PRESETS, getWallpaperPrefs, setWallpaperPrefs, listPhotos, addPhoto, deletePhoto, applyWallpaper, publishedBackground, published, photoBase64 } from './wallpaper.js?v=18';
-import { putFile } from './sync.js?v=18';
-import { getSyncConfig } from './sync.js?v=18';
-import { titleLinks, suggestSearchUrl, searchTitles, fetchArtwork } from './titles.js?v=18';
-import { textLogo, pictureLogo, rememberUpload } from './grid.js?v=18';
-import { appleLogo } from './applelogo.js?v=18';
-import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl, normalizeUrl, cleanLogo, FONTS } from './store.js?v=18';
+import { PRESETS, getWallpaperPrefs, setWallpaperPrefs, listPhotos, addPhoto, deletePhoto, applyWallpaper, publishedBackground, published, photoBase64 } from './wallpaper.js?v=19';
+import { putFile } from './sync.js?v=19';
+import { getSyncConfig } from './sync.js?v=19';
+import { titleLinks, suggestSearchUrl, searchTitles, fetchArtwork } from './titles.js?v=19';
+import { textLogo, pictureLogo, rememberUpload } from './grid.js?v=19';
+import { appleLogo } from './applelogo.js?v=19';
+import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl, normalizeUrl, cleanLogo, FONTS } from './store.js?v=19';
 
 /**
- * @param {{ getSites: () => import('./store.js?v=18').Site[],
- *           setSites: (sites: import('./store.js?v=18').Site[], focusId?: string) => void }} app
+ * @param {{ getSites: () => import('./store.js?v=19').Site[],
+ *           setSites: (sites: import('./store.js?v=19').Site[], focusId?: string) => void }} app
  */
 export function setupDialogs(app) {
   const addDialog = /** @type {HTMLDialogElement} */ (document.getElementById('add-dialog'));

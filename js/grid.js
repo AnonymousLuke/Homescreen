@@ -1,8 +1,8 @@
 // Renders the home screen: one section per category, a tile per site,
 // and an "Add site" tile at the end.
 
-import { renderIcon } from './icons.js?v=18';
-import { appleLogo } from './applelogo.js?v=18';
+import { renderIcon } from './icons.js?v=19';
+import { appleLogo } from './applelogo.js?v=19';
 
 const FAVOURITES = 'Top Shelf';
 
@@ -11,9 +11,9 @@ const FAVOURITES = 'Top Shelf';
  * everything else in a grid below. Categories become headed sections only
  * when "Show Categories" is on.
  * @param {HTMLElement} root
- * @param {import('./store.js?v=18').Site[]} sites
+ * @param {import('./store.js?v=19').Site[]} sites
  * @param {string} query  current search text
- * @param {{ sort: import('./store.js?v=18').SortMode, showCategories: boolean,
+ * @param {{ sort: import('./store.js?v=19').SortMode, showCategories: boolean,
  *           usage: Record<string, { count: number, last: number }> }} opts
  */
 export function renderGrid(root, sites, query, { sort, showCategories, usage, readOnly, mine = [], linkFor = (s) => s.url, shelf }) {

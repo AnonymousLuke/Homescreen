@@ -1,20 +1,20 @@
 // HomeScreen entry point: wires up the grid, search, keyboard/D-pad,
 // dialogs and the clock.
 
-import { loadSites, saveSites, recordOpen, getUsage, getPrefs, loadMine, saveMine, getShelf, setShelf } from './store.js?v=18';
-import { renderGrid } from './grid.js?v=18';
-import { moveFocus, directionFor } from './nav.js?v=18';
-import { setupDialogs } from './dialogs.js?v=18';
-import { applyWallpaper } from './wallpaper.js?v=18';
-import { searchTitles, renderSuggestions, titleLinks } from './titles.js?v=18';
-import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js?v=18';
-import { validate, setPrefs } from './store.js?v=18';
+import { loadSites, saveSites, recordOpen, getUsage, getPrefs, loadMine, saveMine, getShelf, setShelf } from './store.js?v=19';
+import { renderGrid } from './grid.js?v=19';
+import { moveFocus, directionFor } from './nav.js?v=19';
+import { setupDialogs } from './dialogs.js?v=19';
+import { applyWallpaper } from './wallpaper.js?v=19';
+import { searchTitles, renderSuggestions, titleLinks } from './titles.js?v=19';
+import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js?v=19';
+import { validate, setPrefs } from './store.js?v=19';
 
 const root = document.getElementById('grid-root');
 const search = /** @type {HTMLInputElement} */ (document.getElementById('search'));
 const LAST_FOCUS = 'homescreen.last-focus';
 
-/** @type {import('./store.js?v=18').Site[]} */
+/** @type {import('./store.js?v=19').Site[]} */
 let sites = [];
 /** This visitor's own tiles (My Content), on this device only. */
 let mine = loadMine();
@@ -407,7 +407,7 @@ applyWallpaper();
 // GitHub Pages lets browsers keep files for 10 minutes, and Brave on iPhone has
 // no service worker to refresh them. So ask for the current version (never
 // cached) and, if this page is older, reload it from a fresh address.
-const VERSION = 18;
+const VERSION = 19;
 async function checkForUpdate() {
   try {
     const res = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
