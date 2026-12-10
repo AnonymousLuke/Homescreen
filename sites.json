@@ -4,7 +4,8 @@
       "id": "cinejoy",
       "name": "Cinejoy",
       "url": "https://cinejoy.pk/",
-      "category": "Movies & TV"
+      "category": "Movies & TV",
+      "searchUrl": "https://cinejoy.pk/search?q={query}"
     },
     {
       "id": "movy",
