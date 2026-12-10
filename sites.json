@@ -18,7 +18,14 @@
     {
       "id": "disney-plus",
       "name": "Disney Plus",
-      "url": "https://cinejoy.pk/provider/337"
+      "url": "https://cinejoy.pk/provider/337",
+      "logo": {
+        "text": "Disney Plus",
+        "font": "system",
+        "size": 100,
+        "bg": "#1c1c1e",
+        "color": "#ffffff"
+      }
     }
   ],
   "prefs": {
