@@ -9,9 +9,10 @@
       "logo": {
         "text": "Cinejoy",
         "font": "system",
-        "size": 100,
-        "bg": "#014000",
-        "color": "#ffffff"
+        "size": 115,
+        "bg": "#1c1c1e",
+        "color": "#ffffff",
+        "style": "apple"
       }
     },
     {
