@@ -7,7 +7,7 @@
       "category": "Movies & TV",
       "searchUrl": "https://cinejoy.pk/search?q={query}",
       "logo": {
-        "text": "Cinejoy",
+        "text": "Theater",
         "font": "system",
         "size": 115,
         "bg": "#1c1c1e",
