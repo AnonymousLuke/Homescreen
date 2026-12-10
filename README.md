@@ -130,11 +130,11 @@ On a desktop, the hosted copy also works: `HOMESCREEN_URL=https://you.github.io/
 
 The easiest way is from the launcher. Use the **＋ Add site** tile to add one. The **⚙ Settings** dialog lets you reorder or remove sites, export or import `sites.json`, and reset to the defaults.
 
-**Movies & shows.** Type two or more letters in Search and a dropdown lists matching movies and shows (from IMDb, or TVmaze and Wikidata if IMDb is blocked). Pick a title and it opens straight away on your *Open With* site (Settings → *Title Search*; give its search address with `{query}` where the title goes). With no Open With site set, it opens JustWatch, which shows where it streams in your country. Tap **⋯** on a row for IMDb, Rotten Tomatoes and the other options. Arrow keys move through the dropdown; Right picks ⋯.
+**Movies & shows.** Type two or more letters in Search and a dropdown lists matching movies and shows (from IMDb, or TVmaze and Wikidata if IMDb is blocked). Pick a title and it opens straight away on your *Open With* site (Settings → *Title Search*; give its search address with `{query}` where the title goes). With no Open With site set, it opens JustWatch, which shows where it streams in your country. Tap **⋯** on a row for IMDb, Rotten Tomatoes and the other options. Arrow keys move through the dropdown; Right picks ⋯. Pressing Enter without picking a suggestion searches exactly what you typed.
 
 If no titles appear, the dropdown says which lookup failed and why (for example a blocker or a timeout).
 
-**My Content.** Anyone using the page can add their own tiles with the **+** tile under *My Content*: a website, or a show or movie (with a link to where they watch it). The fastest way to add a show is **⋯** → *Add to My Content* from the search dropdown. Show tiles get the show's logo and backdrop automatically (TVmaze and Wikidata) when one exists, otherwise its poster or its title. My Content stays on that device; edit, reorder or remove it in Settings → *My Content*.
+**My Content.** Anyone using the page can open the My Content manager with the **+** tile (or Settings → *Manage My Content*). Search for a show or movie and press *Add*: it appears as a poster tile. Shows open on your *Open With* site; give one its own link with the pencil. *Add Website…* adds a site instead. From the search dropdown, **⋯** → *Add to My Content* also works. My Content stays on that device.
 
 **Custom logos.** In the add/edit sheet turn on *Custom Text Logo* to set the text, font, size, background and text colour, with a live preview. This works for My Content and, for the owner, for the shared sites (Settings → Sites → pencil).
 

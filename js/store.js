@@ -231,6 +231,7 @@ export function loadMine() {
         imdb: typeof r.imdb === 'string' && /^tt\d+$/.test(r.imdb) ? r.imdb : undefined,
         tvmaze: Number.isInteger(r.tvmaze) ? r.tvmaze : undefined,
         year: Number.isInteger(r.year) ? r.year : undefined,
+        auto: r.auto === true || undefined,
         art,
       };
     });

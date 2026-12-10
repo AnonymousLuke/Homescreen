@@ -121,7 +121,7 @@ let titleTimer;
 
 function render(focusId) {
   const activeId = focusId ?? document.activeElement?.dataset?.id;
-  renderGrid(root, sites, search.value, { ...getPrefs(), usage: getUsage(), readOnly: !isOwner(), mine });
+  renderGrid(root, sites, search.value, { ...getPrefs(), usage: getUsage(), readOnly: !isOwner(), mine, linkFor });
   document.body.classList.toggle('searching', search.value.trim().length > 0);
   updateVeil();
   if (activeId) root.querySelector(`.tile[data-id="${CSS.escape(activeId)}"]`)?.focus();
@@ -134,8 +134,12 @@ function render(focusId) {
 root.addEventListener('click', (e) => {
   const el = e.target instanceof Element ? e.target.closest('.tile') : null;
   if (!el) return;
-  if (el.dataset.action === 'add' || el.dataset.action === 'add-mine') {
-    dialogs.openAdd({ target: el.dataset.action === 'add' ? 'shared' : 'mine' });
+  if (el.dataset.action === 'add') {
+    dialogs.openAdd({ target: 'shared' });
+    return;
+  }
+  if (el.dataset.action === 'add-mine') {
+    dialogs.openMine();
     return;
   }
   if (el.dataset.title) {
@@ -190,6 +194,12 @@ search.addEventListener('input', () => {
 // ---- Movie & show dropdown -----------------------------------------------------
 // Picking a title opens it right away on your "Open With" site (Settings →
 // Title Search), or on JustWatch if none is set. The ⋯ button shows all options.
+/** Where a My Content show opens: its own link, or the Open With site. */
+function linkFor(item) {
+  if (!item.auto) return item.url;
+  return titleLinks({ title: item.name, id: item.imdb }, sites, getPrefs().searchSite)[0].href;
+}
+
 function openTitle(t) {
   const [first] = titleLinks(t, sites, getPrefs().searchSite);
   location.href = first.href;
@@ -250,9 +260,10 @@ search.addEventListener('keydown', (e) => {
     e.preventDefault();
     suggest.hidden = true;
     const first = tiles()[0];
-    const firstTitle = suggest.querySelector('.suggest-item[data-title]');
-    if (e.key === 'Enter' && first && !first.dataset.action && search.value) first.click();
-    else if (e.key === 'Enter' && firstTitle) firstTitle.click(); // no site matched: open the top title
+    const q = search.value.trim();
+    if (e.key === 'Enter' && first && !first.dataset.action && q) first.click();
+    // No tile matched: search for exactly what was typed on the Open With site.
+    else if (e.key === 'Enter' && q.length >= 2) openTitle({ title: q });
     else first?.focus();
   }
 });

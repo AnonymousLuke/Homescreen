@@ -15,7 +15,7 @@ const FAVOURITES = 'Favourites';
  * @param {{ sort: import('./store.js').SortMode, showCategories: boolean,
  *           usage: Record<string, { count: number, last: number }> }} opts
  */
-export function renderGrid(root, sites, query, { sort, showCategories, usage, readOnly, mine = [] }) {
+export function renderGrid(root, sites, query, { sort, showCategories, usage, readOnly, mine = [], linkFor = (s) => s.url }) {
   const q = query.trim().toLowerCase();
   const myVisible = q ? mine.filter((s) => s.name.toLowerCase().includes(q)) : mine;
   const visible = sortSites(
@@ -47,11 +47,16 @@ export function renderGrid(root, sites, query, { sort, showCategories, usage, re
     section.className = 'section mine';
     const h = document.createElement('h2');
     h.textContent = 'My Content';
+    const posters = document.createElement('div');
+    posters.className = 'grid posters';
+    for (const item of myVisible.filter((m) => m.kind === 'title')) posters.append(tile({ ...item, url: linkFor(item) }, true));
+    if (!q) posters.append(addTile('add-mine', 'My Content'));
     const grid = document.createElement('div');
     grid.className = 'grid';
-    for (const item of myVisible) grid.append(tile(item, true));
-    if (!q) grid.append(addTile('add-mine', 'Add to My Content'));
-    section.append(h, grid);
+    for (const item of myVisible.filter((m) => m.kind !== 'title')) grid.append(tile(item, true));
+    if (!posters.childElementCount) posters.remove();
+    section.append(h, posters);
+    if (grid.childElementCount) section.append(grid);
     myFirst = myVisible.length > 0;
     mySection = section;
     if (myFirst) frag.append(section); // with content it leads; empty, it goes last
@@ -158,37 +163,19 @@ export function textLogo(logo) {
   return span;
 }
 
-/** Show/movie tile: logo over backdrop, else poster, else the title as text. */
+/** Show/movie tile: the poster, or the title in big type when there is none. */
 function artwork(card, item) {
-  const art = item.art ?? {};
-  card.classList.add('art-card');
-  const fallback = () => card.replaceChildren(textLogo({ text: item.name, font: 'display', size: 100, bg: '#1c1c1e', color: '#ffffff' }));
-  const img = (src, cls, onError) => {
-    const el = new Image();
-    el.alt = '';
-    el.className = cls;
-    el.referrerPolicy = 'no-referrer';
-    el.decoding = 'async';
-    el.onerror = onError;
-    el.src = src;
-    return el;
-  };
-  const bg = art.backdrop ?? art.poster;
-  if (!bg && !art.logo) return fallback();
-  if (bg) card.append(img(bg, 'art-bg', () => card.querySelector('.art-bg')?.remove()));
-  if (art.logo) {
-    card.append(img(art.logo, 'art-logo', () => {
-      card.querySelector('.art-logo')?.remove();
-      if (!card.querySelector('.art-bg')) fallback();
-    }));
-  } else if (!art.backdrop) {
-    card.classList.add('poster-only');
-  } else {
-    const t = document.createElement('span');
-    t.className = 'art-title';
-    t.textContent = item.name;
-    card.append(t);
-  }
+  const poster = item.art?.poster;
+  card.classList.add('poster-card');
+  const fallback = () => card.replaceChildren(textLogo({ text: item.name, font: 'display', size: 70, bg: '#1c1c1e', color: '#ffffff' }));
+  if (!poster) return fallback();
+  const img = new Image();
+  img.alt = '';
+  img.referrerPolicy = 'no-referrer';
+  img.decoding = 'async';
+  img.onerror = fallback;
+  img.src = poster;
+  card.append(img);
 }
 
 function addTile(action, label) {

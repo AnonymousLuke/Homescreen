@@ -57,6 +57,26 @@
     </div>
   </dialog>
 
+  <dialog id="mine-dialog" class="sheet" aria-labelledby="mine-title">
+    <div class="sheet-bar">
+      <span></span>
+      <h2 id="mine-title">My Content</h2>
+      <button type="button" class="text-btn strong" data-close>Done</button>
+    </div>
+    <div class="group">
+      <label class="row field"><span>Add</span><input id="mine-search" type="search" placeholder="Search shows and movies" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <ul id="mine-results" class="group spaced" hidden></ul>
+    <p class="footnote" id="mine-status" hidden></p>
+    <h3 class="group-title">On Your Home Screen</h3>
+    <ul id="mine-list" class="group"></ul>
+    <p class="footnote" id="mine-empty">Nothing yet. Search above to add a show or movie.</p>
+    <div class="group spaced">
+      <button type="button" class="row action" id="mine-add-site">Add Website…</button>
+    </div>
+    <p class="footnote">Shows open on your Open With site (Settings → Title Search) unless you give them their own link with the pencil. Only this device sees My Content.</p>
+  </dialog>
+
   <dialog id="add-dialog" class="sheet" aria-labelledby="add-title">
     <form id="add-form" method="dialog">
       <div class="sheet-bar">
@@ -133,8 +153,10 @@
     <p class="footnote error" id="wall-error" role="alert" hidden></p>
 
     <h3 class="group-title">My Content</h3>
-    <ul id="mine-list" class="group"></ul>
-    <p class="footnote">Your own sites and shows. They stay on this device and only you see them.</p>
+    <div class="group">
+      <button type="button" class="row action" id="mine-open">Manage My Content…</button>
+    </div>
+    <p class="footnote">Your own shows, movies and sites. They stay on this device and only you see them.</p>
 
     <div class="owner-only">
     <h3 class="group-title">Sort Tiles</h3>

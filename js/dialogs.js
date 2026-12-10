@@ -25,8 +25,9 @@ export function setupDialogs(app) {
   const sortControl = document.getElementById('sort-control');
 
   const titleDialog = /** @type {HTMLDialogElement} */ (document.getElementById('title-dialog'));
+  const mineDialog = /** @type {HTMLDialogElement} */ (document.getElementById('mine-dialog'));
 
-  for (const d of [addDialog, settings, pasteDialog, titleDialog]) {
+  for (const d of [addDialog, settings, pasteDialog, titleDialog, mineDialog]) {
     d.addEventListener('click', (e) => {
       if (e.target instanceof Element && e.target.closest('[data-close]')) d.close();
       if (e.target === d) d.close(); // click on backdrop
@@ -101,7 +102,8 @@ export function setupDialogs(app) {
     setKind(editor.kind);
     if (item) {
       field('name').value = item.name;
-      field('url').value = item.url;
+      field('url').value = item.auto ? '' : item.url;
+      if (item.auto) field('url').placeholder = 'Automatic (Open With site)';
       field('category').value = item.category ?? '';
     }
     if (title) {
@@ -154,9 +156,11 @@ export function setupDialogs(app) {
 
   // ---- Movie / show sheet ---------------------------------------------------------
   let currentTitle = null;
-  document.getElementById('title-add-mine').addEventListener('click', () => {
-    titleDialog.close();
-    openEditor({ target: 'mine', title: currentTitle });
+  const titleAddMine = document.getElementById('title-add-mine');
+  titleAddMine.addEventListener('click', () => {
+    addTitle(currentTitle);
+    titleAddMine.textContent = 'Added to My Content';
+    titleAddMine.disabled = true;
   });
   function openTitle(t) {
     document.getElementById('title-name').textContent = t.title;
@@ -175,6 +179,9 @@ export function setupDialogs(app) {
       return a;
     }));
     currentTitle = t;
+    const added = hasTitle(t);
+    titleAddMine.textContent = added ? 'In My Content' : 'Add to My Content';
+    titleAddMine.disabled = added;
     titleDialog.showModal();
     box.querySelector('a')?.focus(); // Enter on the remote opens the first choice
   }
@@ -422,7 +429,7 @@ export function setupDialogs(app) {
       let item;
       if (editor.id) {
         const old = mine.find((m) => m.id === editor.id);
-        item = { ...old, name, url, logo };
+        item = { ...old, name, url, logo, auto: (old.kind === 'title' && !rawUrl) || undefined };
         if (old.name !== name && old.kind === 'title') { delete item.art; delete item.imdb; delete item.tvmaze; }
         addDialog.close();
         app.setMine(mine.map((m) => (m.id === item.id ? item : m)), item.id);
@@ -431,38 +438,130 @@ export function setupDialogs(app) {
         let id = `my-${base.id}`;
         for (let n = 2; mine.some((m) => m.id === id) || app.getSites().some((s) => s.id === id); n++) id = `my-${base.id}-${n}`;
         const t = editor.title;
-        item = { id, name, url, kind: editor.kind, logo, imdb: t?.id, tvmaze: t?.tvmaze, year: t?.year,
+        item = { id, name, url, kind: editor.kind, logo, auto: (editor.kind === 'title' && !rawUrl) || undefined, imdb: t?.id, tvmaze: t?.tvmaze, year: t?.year,
           art: t?.poster ? { poster: t.poster } : undefined };
         addDialog.close();
         app.setMine([...mine, item], id);
       }
-      if (item.kind === 'title' && !item.art?.logo && !item.art?.backdrop) findArtwork(item);
+      if (item.kind === 'title' && !item.art?.poster) findArtwork(item);
     } catch (err) {
       addError.textContent = err.message;
       addError.hidden = false;
     }
   });
 
-  /** Look up the show's logo/backdrop in the background and update its tile. */
+  /** Find a poster for a show that has none, in the background. */
   async function findArtwork(item) {
-    let t = item.imdb || item.tvmaze ? { id: item.imdb, tvmaze: item.tvmaze, poster: item.art?.poster } : null;
-    if (!t) {
+    let t = item.imdb || item.tvmaze ? { id: item.imdb, tvmaze: item.tvmaze } : null;
+    let poster;
+    if (t) poster = (await fetchArtwork(t).catch(() => ({}))).poster;
+    if (!poster) {
       const found = await searchTitles(item.name).catch(() => null);
-      const hit = found?.find((f) => f.title.toLowerCase() === item.name.toLowerCase()) ?? found?.[0];
-      if (!hit) return;
-      t = hit;
+      const same = (f) => (item.imdb ? f.id === item.imdb : f.title.toLowerCase() === item.name.toLowerCase());
+      const hit = found?.find((f) => same(f) && f.poster);
+      if (hit) { t = hit; poster = hit.poster; }
     }
-    const art = await fetchArtwork(t).catch(() => ({}));
-    if (!Object.keys(art).length) return;
+    if (!poster) return;
     app.setMine(app.getMine().map((m) => (m.id === item.id
-      ? { ...m, art, imdb: m.imdb ?? t.id, tvmaze: m.tvmaze ?? t.tvmaze } : m)));
+      ? { ...m, art: { ...m.art, poster }, imdb: m.imdb ?? t?.id, tvmaze: m.tvmaze ?? t?.tvmaze } : m)));
+    if (mineDialog.open) renderMineList();
   }
+
+  const hasTitle = (t) => app.getMine().some((m) => m.kind === 'title'
+    && ((t.id && m.imdb === t.id) || m.name.toLowerCase() === t.title.toLowerCase()));
+
+  /** Add a picked title. It opens on the Open With site unless given its own link. */
+  function addTitle(t) {
+    if (!t || hasTitle(t)) return;
+    const mine = app.getMine();
+    const base = makeSite([], { name: t.title, url: 'https://www.imdb.com/' }).id;
+    let id = `my-${base}`;
+    for (let n = 2; mine.some((m) => m.id === id); n++) id = `my-${base}-${n}`;
+    const item = {
+      id, name: t.title, kind: 'title', auto: true, imdb: t.id, tvmaze: t.tvmaze, year: t.year,
+      url: titleLinks(t, app.getSites(), getPrefs().searchSite)[0].href,
+      art: t.poster ? { poster: t.poster } : undefined,
+    };
+    app.setMine([...mine, item]);
+    if (!item.art) findArtwork(item);
+  }
+
+  // ---- My Content manager ------------------------------------------------------------
+  let mineReturn = false; // reopen the manager after editing an item from it
+  const mineSearch = /** @type {HTMLInputElement} */ (document.getElementById('mine-search'));
+  const mineResults = document.getElementById('mine-results');
+  const mineStatus = document.getElementById('mine-status');
+  let mineTimer;
+  let backfilled = false;
+
+  function openMine() {
+    mineSearch.value = '';
+    mineResults.hidden = true;
+    mineStatus.hidden = true;
+    renderMineList();
+    mineDialog.showModal();
+    mineSearch.focus();
+    backfill();
+  }
+
+  /** Shows added earlier without a poster: look one up (once per visit). */
+  function backfill() {
+    if (backfilled) return;
+    backfilled = true;
+    for (const m of app.getMine()) if (m.kind === 'title' && !m.art?.poster) findArtwork(m);
+  }
+  setTimeout(backfill, 2000);
+
+  mineSearch.addEventListener('input', () => {
+    clearTimeout(mineTimer);
+    const q = mineSearch.value;
+    if (q.trim().length < 2) { mineResults.hidden = true; mineStatus.hidden = true; return; }
+    mineTimer = setTimeout(async () => {
+      const titles = await searchTitles(q);
+      if (titles === undefined || mineSearch.value !== q) return;
+      renderResults(titles ?? []);
+    }, 300);
+  });
+  mineSearch.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') e.preventDefault();
+  });
+
+  function renderResults(titles) {
+    mineStatus.hidden = titles.length > 0;
+    mineStatus.textContent = 'No shows or movies found.';
+    mineResults.hidden = titles.length === 0;
+    mineResults.replaceChildren(...titles.map((t) => {
+      const li = document.createElement('li');
+      li.className = 'row';
+      li.append(miniPoster(t.poster), label(t.title, [t.type, t.year].filter(Boolean).join(' · ')));
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'text-btn strong';
+      const sync = () => { const has = hasTitle(t); add.textContent = has ? 'Added' : 'Add'; add.disabled = has; };
+      sync();
+      add.addEventListener('click', () => { addTitle(t); sync(); renderMineList(); });
+      li.append(add);
+      return li;
+    }));
+  }
+
+  document.getElementById('mine-add-site').addEventListener('click', () => {
+    mineDialog.close();
+    mineReturn = true;
+    openEditor({ target: 'mine' });
+    setKind('site');
+  });
+  addDialog.addEventListener('close', () => {
+    if (mineReturn) { mineReturn = false; openMine(); }
+  });
+  document.getElementById('mine-open').addEventListener('click', () => { settings.close(); openMine(); });
 
   // ---- My Content list (Settings) ---------------------------------------------------
   const mineList = document.getElementById('mine-list');
   function renderMineList() {
     const mine = app.getMine();
     mineList.hidden = mine.length === 0;
+    document.getElementById('mine-empty').hidden = mine.length > 0;
     mineList.replaceChildren(...mine.map((item, i) => {
       const li = document.createElement('li');
       li.className = 'row';
@@ -470,7 +569,9 @@ export function setupDialogs(app) {
       label.className = 'site-label';
       label.innerHTML = '<strong></strong><small></small>';
       label.querySelector('strong').textContent = item.name;
-      label.querySelector('small').textContent = `${item.kind === 'title' ? 'Show · ' : ''}${new URL(item.url).hostname}`;
+      label.querySelector('small').textContent = item.kind === 'title'
+        ? [item.year, item.auto ? 'Opens on your Open With site' : new URL(item.url).hostname].filter(Boolean).join(' · ')
+        : new URL(item.url).hostname;
       const shift = (delta) => {
         const list = [...app.getMine()];
         const [x] = list.splice(i, 1);
@@ -479,8 +580,8 @@ export function setupDialogs(app) {
         renderMineList();
         mineList.children[i + delta]?.querySelectorAll('button')[delta < 0 ? 1 : 2]?.focus();
       };
-      li.append(label,
-        button(PENCIL, `Edit ${item.name}`, false, () => { settings.close(); openEditor({ target: 'mine', item }); }),
+      li.append(miniPoster(item.kind === 'title' ? item.art?.poster ?? '' : null), label,
+        button(PENCIL, `Edit ${item.name}`, false, () => { mineDialog.close(); mineReturn = true; openEditor({ target: 'mine', item }); }),
         button(CHEVRON_UP, `Move ${item.name} Up`, i === 0, () => shift(-1)),
         button(CHEVRON_DOWN, `Move ${item.name} Down`, i === mine.length - 1, () => shift(1)),
         confirmButton('Remove', `Remove ${item.name}`, () => {
@@ -502,7 +603,6 @@ export function setupDialogs(app) {
     showCats.checked = getPrefs().showCategories;
     renderWallpapers();
     renderSiteList();
-    renderMineList();
     settings.showModal();
   }
 
@@ -578,7 +678,7 @@ export function setupDialogs(app) {
     renderSiteList();
   });
 
-  return { openAdd, openSettings, openTitle, isOpen: () => addDialog.open || settings.open || pasteDialog.open || titleDialog.open };
+  return { openAdd, openSettings, openTitle, openMine, isOpen: () => addDialog.open || settings.open || pasteDialog.open || titleDialog.open || mineDialog.open };
 }
 
 const sym = (d) => `<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -656,4 +756,30 @@ function ago(time) {
   if (m < 60) return `${m} min ago`;
   const h = Math.round(m / 60);
   return h < 24 ? `${h} h ago` : new Date(time).toLocaleDateString();
+}
+
+/** Small poster for lists; null = no poster column (websites). */
+function miniPoster(src) {
+  const span = document.createElement('span');
+  span.className = 'mini-poster';
+  if (src === null) span.classList.add('none');
+  if (src) {
+    const img = new Image();
+    img.alt = '';
+    img.referrerPolicy = 'no-referrer';
+    img.src = src;
+    span.append(img);
+  }
+  return span;
+}
+
+function label(title, sub) {
+  const div = document.createElement('div');
+  div.className = 'site-label';
+  const strong = document.createElement('strong');
+  strong.textContent = title;
+  const small = document.createElement('small');
+  small.textContent = sub;
+  div.append(strong, small);
+  return div;
 }
