@@ -42,6 +42,12 @@
         "fit": "cover",
         "bg": "#ffffff"
       }
+    },
+    {
+      "id": "apple-tv",
+      "name": "Apple TV",
+      "url": "https://cinejoy.pk/provider/350",
+      "category": "Movies"
     }
   ],
   "prefs": {
