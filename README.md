@@ -41,6 +41,7 @@ js/dialogs.js          "Add site" and Settings dialogs
 js/icons.js            favicon lookup with fallbacks and caching
 js/wallpaper.js        wallpaper upload, storage and blur/dim
 js/sync.js             owner editing: commits sites.json through the GitHub API
+js/titles.js           movie & show lookup and links
 js/store.js            site list storage and validation
 sites.json             default site list (first run only)
 manifest.webmanifest   makes it installable as an app
@@ -129,6 +130,8 @@ On a desktop, the hosted copy also works: `HOMESCREEN_URL=https://you.github.io/
 
 The easiest way is from the launcher. Use the **＋ Add site** tile to add one. The **⚙ Settings** dialog lets you reorder or remove sites, export or import `sites.json`, and reset to the defaults.
 
+**Movies & shows.** Type two or more letters in Search to get matching movies and shows from IMDb as well as matching tiles. Pick one to open a sheet with **Search on <your site>** (if you set one up), **Where to Watch** (JustWatch, which shows which services stream it in your country), **Open IMDb** and **Open Rotten Tomatoes**. To choose the site that comes first, go to Settings → *Title Search* → *Open With*, and give its search address with `{query}` where the title goes. Common sites such as YouTube, Arte, ARD, ZDF, Netflix and Plex are filled in for you. Lookups use IMDb's public search-suggestion feed. If that feed is unreachable, search offers a plain IMDb search link instead.
+
 **Favourites.** Star a site in Settings, or on a computer right-click its tile (or press the remote's Menu key / Shift+F10). Favourites get their own row at the top.
 
 **Sorting.** Settings → *Sort Tiles* offers **Custom** (the order you set with the arrows), **A–Z**, **Recent** and **Most Used**. Sorting changes the order of tiles inside each section. The sections themselves keep their order, and Favourites always come first. Usage counts stay in the browser on each device.
@@ -213,7 +216,7 @@ A remote: most USB/Bluetooth TV remotes and HDMI-CEC (via `cec-client` key mappi
 
 ## Privacy
 
-The launcher makes no network requests besides fetching tile icons (from each site and Google's favicon service), the sites you open, and, if you turn on Sync, `api.github.com`. There is no analytics. Everything is stored in your browser on your device.
+The launcher makes no network requests besides fetching tile icons (from each site and Google's favicon service), the sites you open, title lookups to IMDb's suggestion feed while you search, and `api.github.com` on devices where you unlocked editing. There is no analytics. Everything is stored in your browser on your device.
 
 ## How to verify it works
 

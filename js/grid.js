@@ -38,7 +38,7 @@ export function renderGrid(root, sites, query, { sort, showCategories, usage, re
     frag.append(dock);
   }
 
-  if (visible.length === 0 && q) {
+  if (visible.length === 0 && q && q.length < 2) {
     const empty = document.createElement('p');
     empty.className = 'empty';
     empty.textContent = `No sites match “${query.trim()}”.`;
@@ -74,7 +74,7 @@ export function renderGrid(root, sites, query, { sort, showCategories, usage, re
     const grid = document.createElement('div');
     grid.className = 'grid';
     for (const site of list) grid.append(tile(site));
-    if (index === entries.length - 1 && !readOnly) grid.append(addTile()); // Add tile goes last
+    if (index === entries.length - 1 && !readOnly && !q) grid.append(addTile()); // Add tile goes last
     section.append(grid);
     frag.append(section);
   });

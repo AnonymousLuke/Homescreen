@@ -8,7 +8,7 @@
   <meta name="color-scheme" content="light dark">
   <!-- Only our own files, plus favicons over https. Sites open by navigation, not embedding. -->
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; img-src 'self' https: data: blob:; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com">
+        content="default-src 'self'; img-src 'self' https: data: blob:; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com https://v3.sg.media-imdb.com">
   <title>HomeScreen</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
@@ -36,6 +36,19 @@
 
   <main id="grid-root"></main>
   <div id="toast" class="toast" role="status" hidden></div>
+
+  <dialog id="title-dialog" class="sheet" aria-labelledby="title-name">
+    <div class="sheet-bar">
+      <span></span>
+      <h2 id="title-name"></h2>
+      <button type="button" class="text-btn strong" data-close>Done</button>
+    </div>
+    <div class="title-head">
+      <img id="title-poster" alt="" referrerpolicy="no-referrer">
+      <p id="title-meta" class="footnote"></p>
+    </div>
+    <div class="group" id="title-links"></div>
+  </dialog>
 
   <dialog id="add-dialog" class="sheet" aria-labelledby="add-title">
     <form id="add-form" method="dialog">
@@ -105,6 +118,14 @@
       <label class="row toggle"><span>Show Categories</span><input id="show-categories" type="checkbox" role="switch"></label>
     </div>
     <p class="footnote">Favourites always sit in the top row. Custom uses the order below.</p>
+
+    <h3 class="group-title">Title Search</h3>
+    <div class="group">
+      <label class="row field"><span>Open With</span><select id="search-site"></select></label>
+      <label class="row field" id="search-url-row"><span>Address</span><input id="search-url" placeholder="https://site/search?q={query}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    </div>
+    <p class="footnote">When you pick a movie or show from search, it offers this site first. The address needs <code>{query}</code> where the title goes. Common sites fill it in for you.</p>
+    <p class="footnote error" id="search-error" role="alert" hidden></p>
 
     <h3 class="group-title">Sites</h3>
     <ul id="site-list" class="group"></ul>

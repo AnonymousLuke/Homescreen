@@ -93,6 +93,7 @@ export function validate(data) {
       category: typeof raw.category === 'string' && raw.category.trim() ? raw.category.trim() : undefined,
       icon: typeof raw.icon === 'string' && raw.icon ? raw.icon : undefined,
       favorite: raw.favorite === true || undefined,
+      searchUrl: isSearchUrl(raw.searchUrl) ? raw.searchUrl : undefined,
     });
   }
   return sites;
@@ -112,13 +113,19 @@ export function recordOpen(id) {
   localStorage.setItem(USAGE_KEY, JSON.stringify(usage));
 }
 
-/** @returns {{ sort: SortMode, showCategories: boolean }} */
+/** A search address: http(s) with {query} where the search text goes. */
+export function isSearchUrl(value) {
+  return typeof value === 'string' && /^https?:\/\//.test(value) && value.includes('{query}');
+}
+
+/** @returns {{ sort: SortMode, showCategories: boolean, searchSite: string }} */
 export function getPrefs() {
   let prefs = {};
   try { prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); } catch { /* defaults */ }
   return {
     sort: ['custom', 'name', 'recent', 'most'].includes(prefs.sort) ? prefs.sort : 'custom',
     showCategories: prefs.showCategories === true,
+    searchSite: typeof prefs.searchSite === 'string' ? prefs.searchSite : '',
   };
 }
 

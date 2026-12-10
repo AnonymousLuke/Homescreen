@@ -6,6 +6,7 @@ import { renderGrid } from './grid.js';
 import { moveFocus, directionFor } from './nav.js';
 import { setupDialogs } from './dialogs.js';
 import { applyWallpaper } from './wallpaper.js';
+import { searchTitles, renderTitles } from './titles.js';
 import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js';
 import { validate, setPrefs } from './store.js';
 
@@ -107,9 +108,17 @@ function tiles() {
   return /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.tile')]);
 }
 
+// Movie & show results live in their own box, kept across re-renders.
+const titlesBox = document.createElement('section');
+titlesBox.className = 'titles';
+let titleTimer;
+
 function render(focusId) {
   const activeId = focusId ?? document.activeElement?.dataset?.id;
   renderGrid(root, sites, search.value, { ...getPrefs(), usage: getUsage(), readOnly: !isOwner() });
+  if (search.value.trim().length >= 2) root.append(titlesBox);
+  document.body.classList.toggle('searching', search.value.trim().length > 0);
+  updateVeil();
   if (activeId) root.querySelector(`.tile[data-id="${CSS.escape(activeId)}"]`)?.focus();
 }
 
@@ -122,6 +131,10 @@ root.addEventListener('click', (e) => {
   if (!el) return;
   if (el.dataset.action === 'add') {
     dialogs.openAdd();
+    return;
+  }
+  if (el.dataset.title) {
+    dialogs.openTitle(JSON.parse(el.dataset.title));
     return;
   }
   if (el.dataset.id) {
@@ -157,7 +170,17 @@ function toast(text) {
 }
 
 // ---- Search ------------------------------------------------------------------
-search.addEventListener('input', () => render());
+search.addEventListener('input', () => {
+  render();
+  // Look up movies & shows shortly after typing stops.
+  clearTimeout(titleTimer);
+  const q = search.value;
+  if (q.trim().length < 2) { titlesBox.replaceChildren(); return; }
+  titleTimer = setTimeout(async () => {
+    const titles = await searchTitles(q);
+    if (titles !== undefined && search.value === q) renderTitles(titlesBox, titles, q);
+  }, 300);
+});
 search.addEventListener('focus', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 search.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
@@ -251,7 +274,8 @@ tick();
 function updateVeil() {
   const inGrid = root.contains(document.activeElement) && !document.activeElement.closest('.dock');
   const scrolled = Math.min(1, window.scrollY / (window.innerHeight * 0.4));
-  const t = inGrid && root.querySelector('.dock') ? 1 : scrolled;
+  const searching = document.body.classList.contains('searching');
+  const t = searching || (inGrid && root.querySelector('.dock')) ? 1 : scrolled;
   document.documentElement.style.setProperty('--veil', t.toFixed(3));
 }
 window.addEventListener('scroll', updateVeil, { passive: true });

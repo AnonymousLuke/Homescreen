@@ -1,7 +1,7 @@
 // Service worker: caches the launcher's own files so the home screen opens
 // instantly and works offline. It never touches requests to other sites.
 
-const CACHE = 'homescreen-v6';
+const CACHE = 'homescreen-v7';
 const SHELL = [
   './',
   'index.html',
@@ -16,6 +16,7 @@ const SHELL = [
   'js/dialogs.js',
   'js/wallpaper.js',
   'js/sync.js',
+  'js/titles.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
 ];

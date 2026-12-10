@@ -567,3 +567,65 @@ textarea:focus { box-shadow: inset 0 0 0 2px var(--accent); border-radius: var(-
 
 /* Visitors get a read-only view; the owner (with a key) sees editing controls. */
 .viewer .owner-only, body:not(.viewer) .viewer-only { display: none !important; }
+
+/* ---- Movies & Shows (search) ---- */
+.titles { margin-top: 2.5rem; }
+.titles h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+.title-row {
+  display: grid;
+  grid-template-columns: repeat(var(--title-cols, 8), minmax(0, 1fr));
+  gap: clamp(28px, 4vh, 48px) clamp(12px, 1.6vw, 28px);
+}
+@media (max-width: 1199px) { .title-row { --title-cols: 6; } }
+@media (max-width: 639px)  { .title-row { --title-cols: 3; } }
+
+.title-card .poster {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: clamp(10px, 0.9vw, 16px);
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 2rem;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.title-card .poster img { width: 100%; height: 100%; object-fit: cover; }
+.title-card:focus-visible .poster, .title-card:hover .poster {
+  transform: scale(1.1);
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.45);
+}
+.title-card .tile-name { font-size: 0.8125rem; white-space: normal; line-height: 1.25; }
+.title-card.link-only .tile-name { opacity: 1; transform: none; }
+
+/* Title sheet */
+.title-head { display: flex; gap: 16px; align-items: flex-start; margin: 4px 0 16px; }
+.title-head img { width: 96px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: var(--radius-sm); }
+.title-head .footnote { margin: 0; font-size: 0.9375rem; }
+.row.action.primary-action { font-weight: 600; }
+a.row.action { text-decoration: none; }
+
+.row.field select {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.5rem;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  text-align: right;
+  outline: none;
+}
+.row.field select:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 8px; }
+.footnote code { font-size: 0.95em; }
+
+/* While searching, results move up under the search bar. */
+.searching main { padding-top: 120px; }
+.searching .section:empty, .searching .section .grid:empty { display: none; }

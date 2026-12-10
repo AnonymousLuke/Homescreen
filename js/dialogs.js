@@ -3,7 +3,8 @@
 
 import { PRESETS, getWallpaperPrefs, setWallpaperPrefs, listPhotos, addPhoto, deletePhoto, applyWallpaper } from './wallpaper.js';
 import { getSyncConfig } from './sync.js';
-import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs } from './store.js';
+import { titleLinks, suggestSearchUrl } from './titles.js';
+import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl } from './store.js';
 
 /**
  * @param {{ getSites: () => import('./store.js').Site[],
@@ -22,7 +23,9 @@ export function setupDialogs(app) {
   const pasteError = document.getElementById('paste-error');
   const sortControl = document.getElementById('sort-control');
 
-  for (const d of [addDialog, settings, pasteDialog]) {
+  const titleDialog = /** @type {HTMLDialogElement} */ (document.getElementById('title-dialog'));
+
+  for (const d of [addDialog, settings, pasteDialog, titleDialog]) {
     d.addEventListener('click', (e) => {
       if (e.target instanceof Element && e.target.closest('[data-close]')) d.close();
       if (e.target === d) d.close(); // click on backdrop
@@ -74,6 +77,69 @@ export function setupDialogs(app) {
       settingsError.hidden = false;
     }
   });
+
+  // ---- Movie / show sheet ---------------------------------------------------------
+  function openTitle(t) {
+    document.getElementById('title-name').textContent = t.title;
+    document.getElementById('title-meta').textContent = [t.type, t.year, t.cast].filter(Boolean).join(' · ');
+    const poster = /** @type {HTMLImageElement} */ (document.getElementById('title-poster'));
+    poster.hidden = !t.poster;
+    if (t.poster) poster.src = t.poster;
+    const links = titleLinks(t, app.getSites(), getPrefs().searchSite);
+    const box = document.getElementById('title-links');
+    box.replaceChildren(...links.map((l) => {
+      const a = document.createElement('a');
+      a.className = `row action${l.primary ? ' primary-action' : ''}`;
+      a.href = l.href;
+      a.rel = 'noreferrer';
+      a.textContent = l.label;
+      return a;
+    }));
+    titleDialog.showModal();
+    box.querySelector('a')?.focus(); // Enter on the remote opens the first choice
+  }
+
+  // ---- Title search settings ------------------------------------------------------
+  const searchSite = /** @type {HTMLSelectElement} */ (document.getElementById('search-site'));
+  const searchUrl = /** @type {HTMLInputElement} */ (document.getElementById('search-url'));
+  const searchUrlRow = document.getElementById('search-url-row');
+  const searchError = document.getElementById('search-error');
+
+  function renderSearchSettings() {
+    const sites = app.getSites();
+    const { searchSite: current } = getPrefs();
+    searchSite.replaceChildren(
+      Object.assign(document.createElement('option'), { value: '', textContent: 'Where to Watch (JustWatch)' }),
+      ...sites.map((s) => Object.assign(document.createElement('option'), { value: s.id, textContent: s.name })),
+    );
+    searchSite.value = sites.some((s) => s.id === current) ? current : '';
+    const site = sites.find((s) => s.id === searchSite.value);
+    searchUrlRow.hidden = !site;
+    searchUrl.value = site ? site.searchUrl ?? suggestSearchUrl(site.url) : '';
+    searchError.hidden = true;
+  }
+
+  function saveSearchUrl() {
+    const site = app.getSites().find((s) => s.id === searchSite.value);
+    if (!site) return;
+    const value = searchUrl.value.trim();
+    if (value && !isSearchUrl(value)) {
+      searchError.textContent = 'The address must start with https:// and contain {query}.';
+      searchError.hidden = false;
+      return;
+    }
+    searchError.hidden = true;
+    if ((site.searchUrl ?? '') === value) return;
+    app.setSites(app.getSites().map((s) => (s.id === site.id ? { ...s, searchUrl: value || undefined } : s)));
+  }
+
+  searchSite.addEventListener('change', () => {
+    setPrefs({ searchSite: searchSite.value });
+    renderSearchSettings();
+    saveSearchUrl(); // keeps a suggested address so it works right away
+    app.refresh();
+  });
+  searchUrl.addEventListener('change', saveSearchUrl);
 
   // ---- Sync ---------------------------------------------------------------------
   const syncForm = /** @type {HTMLFormElement} */ (document.getElementById('sync-form'));
@@ -270,6 +336,7 @@ export function setupDialogs(app) {
   function openSettings() {
     settingsError.hidden = true;
     renderSort();
+    renderSearchSettings();
     renderSync();
     syncError.hidden = true;
     showCats.checked = getPrefs().showCategories;
@@ -349,7 +416,7 @@ export function setupDialogs(app) {
     renderSiteList();
   });
 
-  return { openAdd, openSettings, isOpen: () => addDialog.open || settings.open || pasteDialog.open };
+  return { openAdd, openSettings, openTitle, isOpen: () => addDialog.open || settings.open || pasteDialog.open || titleDialog.open };
 }
 
 const sym = (d) => `<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -409,7 +476,7 @@ function dpadInDialog(e) {
   if (t instanceof HTMLTextAreaElement) return; // arrows move the caret there
   if (t instanceof HTMLInputElement && t.list && t.value) return; // let datalist suggestions work
   const dialog = e.currentTarget;
-  const items = [...dialog.querySelectorAll('input:not([type=file]), button:not(:disabled)')]
+  const items = [...dialog.querySelectorAll('input:not([type=file]), select, button:not(:disabled), a.row')]
     .filter((el) => el.offsetParent !== null);
   const i = items.indexOf(document.activeElement);
   const next = items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length];
