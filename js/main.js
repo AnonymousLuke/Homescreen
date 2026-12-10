@@ -1,0 +1,261 @@
+// HomeScreen entry point: wires up the grid, search, keyboard/D-pad,
+// dialogs and the clock.
+
+import { loadSites, saveSites, recordOpen, getUsage, getPrefs } from './store.js';
+import { renderGrid } from './grid.js';
+import { moveFocus, directionFor } from './nav.js';
+import { setupDialogs } from './dialogs.js';
+import { applyWallpaper } from './wallpaper.js';
+import { getSyncConfig, pull, push, connect, disconnect, schedulePush, onSyncStatus } from './sync.js';
+import { validate, setPrefs } from './store.js';
+
+const root = document.getElementById('grid-root');
+const search = /** @type {HTMLInputElement} */ (document.getElementById('search'));
+const LAST_FOCUS = 'homescreen.last-focus';
+
+/** @type {import('./store.js').Site[]} */
+let sites = [];
+
+const app = {
+  getSites: () => sites,
+  toggleFavourite: (id) => toggleFavourite(id),
+  setSites(next, focusId) {
+    sites = next;
+    saveSites(sites);
+    render(focusId);
+    schedulePush(syncData);
+  },
+  refresh() {
+    render();
+    schedulePush(syncData); // sort / category settings are synced too
+  },
+  async syncNow() {
+    const data = await pull();
+    if (data) applyRemote(data);
+    else await push(syncData()); // empty repo: this device's list becomes the shared one
+  },
+  async connectSync(repo, token) {
+    const data = await connect(repo, token);
+    if (data) applyRemote(data);
+    else await push(syncData());
+  },
+  disconnectSync: () => disconnect(),
+  onSyncStatus,
+};
+
+function syncData() {
+  return { sites, prefs: getPrefs() };
+}
+
+/** Replace the local list with the synced one. */
+function applyRemote(data) {
+  try {
+    sites = validate(data);
+  } catch (err) {
+    console.warn('Synced sites.json is unreadable; keeping the local list', err);
+    return;
+  }
+  if (data.prefs) setPrefs(data.prefs);
+  saveSites(sites);
+  render();
+}
+
+async function pullQuietly() {
+  if (!getSyncConfig()) return;
+  try {
+    const data = await pull();
+    if (data) applyRemote(data);
+  } catch (err) {
+    console.warn('Sync failed; using the copy on this device', err);
+  }
+}
+const dialogs = setupDialogs(app);
+
+function tiles() {
+  return /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.tile')]);
+}
+
+function render(focusId) {
+  const activeId = focusId ?? document.activeElement?.dataset?.id;
+  renderGrid(root, sites, search.value, { ...getPrefs(), usage: getUsage() });
+  if (activeId) root.querySelector(`.tile[data-id="${CSS.escape(activeId)}"]`)?.focus();
+}
+
+// ---- Opening a site ---------------------------------------------------------
+// Sites open in the same tab. In Brave kiosk/app mode there is no browser UI,
+// so the site fills the screen; Alt+Left (or the phone's back gesture)
+// returns here.
+root.addEventListener('click', (e) => {
+  const el = e.target instanceof Element ? e.target.closest('.tile') : null;
+  if (!el) return;
+  if (el.dataset.action === 'add') {
+    dialogs.openAdd();
+    return;
+  }
+  if (el.dataset.id) {
+    sessionStorage.setItem(LAST_FOCUS, el.dataset.id);
+    recordOpen(el.dataset.id);
+  }
+});
+
+// ---- Favourites ---------------------------------------------------------------
+// Right-click, the remote's Menu key (ContextMenu) or Shift+F10 toggles a
+// favourite. On phones, use the star in Settings (iOS has no long-press event).
+root.addEventListener('contextmenu', (e) => {
+  const el = e.target instanceof Element ? e.target.closest('.tile[data-id]') : null;
+  if (!el) return;
+  e.preventDefault();
+  toggleFavourite(el.dataset.id);
+});
+
+export function toggleFavourite(id) {
+  const site = sites.find((s) => s.id === id);
+  if (!site) return;
+  app.setSites(sites.map((s) => (s.id === id ? { ...s, favorite: !s.favorite || undefined } : s)), id);
+  toast(site.favorite ? `Removed ${site.name} from Favourites` : `Added ${site.name} to Favourites`);
+}
+
+const toastEl = document.getElementById('toast');
+let toastTimer;
+function toast(text) {
+  toastEl.textContent = text;
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2200);
+}
+
+// ---- Search ------------------------------------------------------------------
+search.addEventListener('input', () => render());
+search.addEventListener('focus', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+search.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (search.value) {
+      search.value = '';
+      render();
+    } else {
+      tiles()[0]?.focus();
+    }
+  } else if (e.key === 'ArrowDown' || e.key === 'Enter') {
+    e.preventDefault();
+    const first = tiles()[0];
+    if (e.key === 'Enter' && first && !first.dataset.action && search.value) first.click();
+    else first?.focus();
+  }
+});
+
+// ---- Keyboard / D-pad --------------------------------------------------------
+document.addEventListener('keydown', (e) => {
+  if (dialogs.isOpen() || e.target === search) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+  const dir = directionFor(e.key);
+  if (dir) {
+    e.preventDefault();
+    const items = tiles();
+    const current = /** @type {HTMLElement} */ (document.activeElement);
+    const moved = moveFocus(items, items.includes(current) ? current : null, dir);
+    // Up from the top row goes to the search box.
+    if (!moved && dir === 'up') search.focus();
+    return;
+  }
+
+  if (e.key === ' ' && document.activeElement?.matches('a.tile')) {
+    e.preventDefault(); // Space selects, like Enter (links don't do this natively)
+    /** @type {HTMLElement} */ (document.activeElement).click();
+    return;
+  }
+
+  if (e.key === 'Escape' && search.value) {
+    search.value = '';
+    render();
+    return;
+  }
+
+  // Typing anywhere starts a search.
+  if (e.key.length === 1 && e.key !== ' ') {
+    search.focus(); // the character lands in the search box
+  }
+});
+
+document.getElementById('settings-btn').addEventListener('click', () => dialogs.openSettings());
+
+// ---- Parallax ---------------------------------------------------------------
+// The focused tile tilts toward the pointer, like a TV home screen. Only for
+// mouse/trackpad; remotes and touch get the plain lift.
+if (matchMedia('(hover: hover) and (pointer: fine)').matches
+    && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  root.addEventListener('pointermove', (e) => {
+    const tile = e.target instanceof Element ? e.target.closest('.tile') : null;
+    if (!tile) return;
+    const r = tile.getBoundingClientRect();
+    tile.style.setProperty('--px', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+    tile.style.setProperty('--py', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+  });
+  root.addEventListener('pointerout', (e) => {
+    const tile = e.target instanceof Element ? e.target.closest('.tile') : null;
+    if (tile && !tile.contains(/** @type {Node} */ (e.relatedTarget))) {
+      tile.style.removeProperty('--px');
+      tile.style.removeProperty('--py');
+    }
+  });
+}
+
+// ---- Clock --------------------------------------------------------------------
+const clock = document.getElementById('clock');
+const fmt = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+function tick() {
+  const now = new Date();
+  clock.textContent = fmt.format(now);
+  clock.dateTime = now.toISOString();
+  setTimeout(tick, 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50);
+}
+tick();
+
+// ---- Wallpaper veil ----------------------------------------------------------
+// The wallpaper is sharp behind the top row and blurs as you move down into
+// the grid. --veil goes from 0 to 1 over the first 40% of a screen of scrolling.
+// Moving focus below the top row blurs it fully, as on a TV.
+function updateVeil() {
+  const inGrid = root.contains(document.activeElement) && !document.activeElement.closest('.dock');
+  const scrolled = Math.min(1, window.scrollY / (window.innerHeight * 0.4));
+  const t = inGrid && root.querySelector('.dock') ? 1 : scrolled;
+  document.documentElement.style.setProperty('--veil', t.toFixed(3));
+}
+window.addEventListener('scroll', updateVeil, { passive: true });
+document.addEventListener('focusin', updateVeil);
+updateVeil();
+applyWallpaper();
+
+// ---- Start -------------------------------------------------------------------
+async function start() {
+  try {
+    sites = await loadSites();
+  } catch (err) {
+    console.error(err);
+    sites = [];
+  }
+  // On touch screens a focus ring on load just looks like a stuck selection.
+  const remote = matchMedia('(hover: hover)').matches;
+  render(remote ? sessionStorage.getItem(LAST_FOCUS) ?? undefined : undefined);
+  if (remote && !root.contains(document.activeElement)) tiles()[0]?.focus();
+  // Then fetch the synced list; the local copy shows instantly meanwhile.
+  await pullQuietly();
+}
+start();
+
+// Coming back to the tab after a while: pick up edits made on other devices.
+document.addEventListener('visibilitychange', () => {
+  const c = getSyncConfig();
+  if (document.visibilityState === 'visible' && c && Date.now() - (c.lastSync ?? 0) > 30_000) pullQuietly();
+});
+
+// Coming back with the Back button can restore a cached page: refocus the last tile.
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) render(sessionStorage.getItem(LAST_FOCUS) ?? undefined);
+});
+
+// Offline support + installability. Needs https or localhost.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker not registered', err));
+}

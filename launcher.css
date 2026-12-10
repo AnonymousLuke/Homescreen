@@ -1,0 +1,566 @@
+/* HomeScreen styles, based on Apple's Human Interface Guidelines.
+ *
+ * Two layers: content (the tile grid) on a plain grouped background, with
+ * controls (search and settings) floating above it on a glass bar.
+ * Follows the system light/dark setting. Token names and values come from the
+ * apple-design-skill stylesheet. Values marked "suggestion" are this project's
+ * choices, not numbers Apple publishes.
+ */
+
+:root {
+  /* Semantic colors, light */
+  --bg-grouped: #f2f2f7;            /* systemGroupedBackground */
+  --bg-cell: #ffffff;               /* secondarySystemGroupedBackground */
+  --label: #000000;
+  --label-2: rgba(60, 60, 67, 0.73);
+  --placeholder: rgba(60, 60, 67, 0.76);
+  --separator: rgba(60, 60, 67, 0.29);
+  --fill-2: rgba(120, 120, 128, 0.12);
+  --accent: #007aff;
+  --accent-text: #0062ce;
+  --red-text: #d70015;              /* system red darkened so text reaches 4.5:1 */
+  --star: #c75c00;                  /* orange for the star icon; 3:1+ for graphics */
+  --segment-selected: #ffffff;
+  --sheet-bg: #f2f2f7;
+  --sheet-cell: #ffffff;
+  --glass-bg: rgba(255, 255, 255, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --lift-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+  --rest-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+  /* Shape, space, motion (suggestion) */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur: 0.35s;
+
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Type scale for a couch: 1 rem grows from 16 px on phones to about 22 px on a
+   * 1080p TV. All text sizes below are Apple's iOS styles in rem. */
+  font-size: clamp(16px, 0.5vw + 12px, 24px);
+  font-family: var(--font);
+  color: var(--label);
+  background: var(--bg-grouped);
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-grouped: #000000;
+    --bg-cell: #1c1c1e;
+    --label: #ffffff;
+    --label-2: rgba(235, 235, 245, 0.6);
+    --placeholder: rgba(235, 235, 245, 0.6);
+    --separator: rgba(84, 84, 88, 0.6);
+    --fill-2: rgba(120, 120, 128, 0.24);
+    --accent: #0a84ff;
+    --accent-text: #3f9eff;
+    --red-text: #ff6961;
+    --star: #ff9f0a;
+    --segment-selected: #636366;
+    --sheet-bg: #1c1c1e;              /* elevated grouped background */
+    --sheet-cell: #2c2c2e;
+    --glass-bg: rgba(30, 30, 32, 0.6);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --lift-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+    --rest-shadow: none;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sym {
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+/* ---- Wallpaper --------------------------------------------------------- *
+ * The home screen sits on a full-screen wallpaper, like a TV. Everything on
+ * the wallpaper uses white text with a shadow, in light and dark mode, and
+ * controls sit on dark-tinted glass so they stay readable on any photo. */
+html { background: #000; }
+body { color: #fff; }
+
+.wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: var(--wallpaper, #3a3f4b);
+}
+/* Blur and dim fade in as you move down from the top row (--veil 0 to 1). */
+.wallpaper-veil {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgba(0, 0, 0, var(--wall-dim, 0.25));
+  backdrop-filter: blur(var(--wall-blur, 40px)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--wall-blur, 40px)) saturate(140%);
+  opacity: var(--veil, 0);
+  transition: opacity 0.5s var(--ease);
+}
+
+/* ---- Control layer: glass pills ---------------------------------------- */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: calc(20px + env(safe-area-inset-top)) clamp(20px, 4vw, 72px) 8px;
+  pointer-events: none;              /* only the pills take clicks */
+}
+.topbar > * { pointer-events: auto; }
+
+.glass-bar, .glass-pill {
+  background: rgba(30, 30, 32, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.glass-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+}
+
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: clamp(180px, 22vw, 400px);
+  height: 2.75rem;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 1.0625rem;              /* Body */
+}
+.search-field:focus-within { box-shadow: 0 0 0 3px #fff; }
+
+#search {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: #fff;
+  font: inherit;
+}
+#search::placeholder { color: rgba(255, 255, 255, 0.8); }
+#search::-webkit-search-cancel-button { cursor: pointer; }
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;                    /* 44 pt hit area */
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  background: transparent;
+  font-size: 1.0625rem;
+  cursor: pointer;
+  outline: none;
+}
+.icon-btn:hover { background: rgba(255, 255, 255, 0.14); }
+.icon-btn:focus-visible { box-shadow: 0 0 0 3px #fff; }
+.icon-btn:disabled { opacity: 0.35; cursor: default; background: none; }
+
+#clock {
+  margin-left: auto;
+  padding: 0.35rem 1rem;
+  border-radius: 999px;
+  font-size: 1.0625rem;              /* Headline */
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Content layer ------------------------------------------------------ */
+/* The top of the screen is left to the wallpaper, like a TV's top shelf. */
+main {
+  --cols: 6;
+  padding: clamp(140px, 44vh, 560px) clamp(20px, 5vw, 96px) 18vh;
+}
+@media (max-width: 1199px) { main { --cols: 5; } }
+@media (max-width: 899px)  { main { --cols: 4; } }
+@media (max-width: 639px)  { main { --cols: 3; padding-top: 34vh; } }
+
+.dock {
+  margin: 0 calc(-1 * clamp(12px, 1.6vw, 28px)) clamp(28px, 4vh, 56px);
+  padding: clamp(14px, 1.8vw, 30px) clamp(12px, 1.6vw, 28px);
+  border-radius: clamp(22px, 2.4vw, 40px);
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(30px) saturate(160%);
+  -webkit-backdrop-filter: blur(30px) saturate(160%);
+}
+/* Names under dock tiles would spill out of the glass, so the dock keeps room. */
+.dock .grid { row-gap: 2.2rem; padding-bottom: 0.4rem; }
+
+.section + .section { margin-top: 2.5rem; }
+.section h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;                /* Title 3 */
+  font-weight: 600;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: clamp(28px, 4.2vh, 56px) clamp(14px, 2vw, 40px);
+}
+
+.tile {
+  --px: 0;
+  --py: 0;
+  position: relative;
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+  perspective: 800px;
+}
+.tile:focus-visible, .tile:hover { z-index: 1; }
+
+/* App-tile proportions (5:3), white like most streaming-app tiles so any
+ * logo reads; letter tiles get a solid colour instead. */
+.tile-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  display: grid;
+  place-items: center;
+  border-radius: clamp(12px, 1.1vw, 20px);
+  background: #fff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.tile-card:has(.monogram) { background: hsl(var(--tile-hue, 220) 55% 42%); }
+
+/* Specular sheen that follows the tilt; visible only when focused. */
+.tile-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at calc(50% + var(--px) * 100%) calc(25% + var(--py) * 100%),
+              rgba(255, 255, 255, 0.35), transparent 65%);
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+  pointer-events: none;
+}
+
+.tile-icon {
+  height: 58%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.tile-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 18%;
+}
+.tile-icon.small-icon img { width: 62%; height: 62%; border-radius: 10%; }
+
+.monogram {
+  font-size: 2.125rem;               /* Large Title */
+  font-weight: 700;
+  color: #fff;
+}
+
+/* The name appears under the focused tile only, as on a TV. */
+.tile-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 0.9rem);
+  font-size: 1rem;                   /* Callout */
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  opacity: 0;
+  transform: translateY(-0.4rem);
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+
+.tile:focus-visible .tile-card,
+.tile:hover .tile-card {
+  transform: scale(1.15) rotateX(calc(var(--py) * -12deg)) rotateY(calc(var(--px) * 12deg));
+  box-shadow: 0 26px 50px rgba(0, 0, 0, 0.45);
+}
+.tile:focus-visible .tile-card::after,
+.tile:hover .tile-card::after { opacity: 1; }
+.tile:focus-visible .tile-name,
+.tile:hover .tile-name { opacity: 1; transform: translateY(0.35rem); }
+.tile:active .tile-card { transform: scale(1.06); transition-duration: 0.12s; }
+
+.add-tile .tile-card {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: none;
+}
+.add-tile .plus { width: 2.2rem; height: 2.2rem; color: #fff; stroke-width: 1.75; }
+
+.empty {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+
+/* Touch screens have no focus to move, so names are always shown. */
+@media (hover: none) {
+  .grid { row-gap: 2.6rem; }
+  .tile-name { opacity: 1; transform: none; font-size: 0.8125rem; top: calc(100% + 0.4rem); }
+  .tile:hover .tile-card { transform: none; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); }
+  .tile:hover .tile-card::after { opacity: 0; }
+  .tile:hover .tile-name { transform: none; }
+}
+
+@media (max-width: 639px) {
+  .topbar { gap: 10px; padding-left: 16px; padding-right: 16px; }
+  .glass-bar { flex: 1; min-width: 0; }
+  .search-field { flex: 1; width: auto; min-width: 0; }
+  main { padding-left: 16px; padding-right: 16px; }
+  .grid { column-gap: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+  .tile:focus-visible .tile-card, .tile:hover .tile-card { transform: none; box-shadow: 0 0 0 4px #fff; }
+}
+
+/* ---- Sheets (dialogs) --------------------------------------------------- */
+dialog.sheet {
+  width: min(540px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0 20px 24px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  color: var(--label);
+  background: var(--sheet-bg);
+  font-size: 1.0625rem;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+}
+dialog.sheet[open] { animation: sheet-in var(--dur) var(--ease); }
+dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
+@keyframes sheet-in {
+  from { transform: translateY(24px); opacity: 0; }
+}
+
+.sheet-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin: 0 -20px 8px;
+  padding: 8px 12px;
+  background: var(--sheet-bg);
+}
+.sheet-bar h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }   /* Headline */
+.sheet-bar > :first-child { justify-self: start; }
+.sheet-bar > :last-child { justify-self: end; }
+
+.text-btn {
+  min-height: 2.75rem;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  cursor: pointer;
+  outline: none;
+}
+.text-btn.strong { font-weight: 600; }
+.text-btn:focus-visible, .row.action:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); }
+.destructive { color: var(--red-text); }
+.confirming { font-weight: 600; }
+
+.group-title {
+  margin: 1.25rem 16px 0.4rem;
+  font-size: 0.8125rem;              /* Footnote */
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--label-2);
+}
+
+/* Inset grouped list */
+.group {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-sm);
+  background: var(--bg-cell);
+  overflow: hidden;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 4px 8px 4px 16px;
+  position: relative;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.row + .row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  border-top: 0.5px solid var(--separator);
+}
+.row.action { color: var(--accent-text); cursor: pointer; outline: none; }
+.row.action.destructive { color: var(--red-text); }
+.row.action:hover { background: var(--fill-2); }
+
+.row.field > span { flex: none; width: 6.5rem; }
+.row.field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.5rem;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 8px;
+  background: none;
+  color: var(--label);
+  font: inherit;
+  outline: none;
+}
+.row.field input::placeholder { color: var(--placeholder); }
+.row.field input:focus { box-shadow: inset 0 0 0 2px var(--accent); }
+
+.site-label { flex: 1; min-width: 0; display: grid; }
+.site-label small {
+  font-size: 0.8125rem;
+  color: var(--label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.footnote {
+  margin: 0.5rem 16px 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--label-2);
+}
+.footnote.error { color: var(--red-text); }
+
+/* ---- Favourites, sorting, bulk add ---- */
+.group.spaced { margin-top: 0.75rem; }
+
+.icon-btn.small { width: 2.75rem; height: 2.75rem; color: var(--label); }
+.icon-btn.star { color: var(--label-2); }
+.icon-btn.star[aria-pressed="true"] { color: var(--star); }
+.sym.filled { fill: currentColor; }
+
+/* Segmented control */
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--fill-2);
+}
+.segmented button {
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--label);
+  font: inherit;
+  font-size: 0.9375rem;              /* Subhead */
+  cursor: pointer;
+  outline: none;
+}
+.segmented button[aria-checked="true"] {
+  background: var(--segment-selected);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.segmented button:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); }
+
+textarea {
+  display: block;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  background: none;
+  color: var(--label);
+  font: inherit;
+  font-size: 0.9375rem;
+  resize: vertical;
+  outline: none;
+}
+textarea::placeholder { color: var(--placeholder); }
+textarea:focus { box-shadow: inset 0 0 0 2px var(--accent); border-radius: var(--radius-sm); }
+
+/* Toast: brief confirmation, floats above content like other controls */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(32px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  color: var(--label);
+  font-size: 1rem;
+  font-weight: 500;
+  box-shadow: var(--lift-shadow);
+  animation: sheet-in var(--dur) var(--ease);
+}
+
+.sheet .group { background: var(--sheet-cell); }
+
+[hidden] { display: none !important; }
