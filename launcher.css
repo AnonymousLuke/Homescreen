@@ -687,3 +687,97 @@ a.row.action { text-decoration: none; }
 .suggest-text strong { font-size: 1.0625rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .suggest-text small { font-size: 0.8125rem; color: rgba(255, 255, 255, 0.75); }
 @media (max-width: 639px) { .suggest { width: calc(100vw - 32px); } }
+
+/* ---- My Content, custom logos, show artwork ---- */
+.tile-card { container-type: size; }
+.text-logo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 8%;
+  background: var(--logo-bg, #1c1c1e);
+  color: var(--logo-color, #fff);
+  font-size: calc(var(--logo-size, 1) * 24cqh);
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.font-system { font-family: -apple-system, system-ui, "Segoe UI", sans-serif; letter-spacing: -0.02em; }
+.font-rounded { font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif; }
+.font-serif { font-family: ui-serif, "New York", Georgia, serif; }
+.font-elegant { font-family: Didot, "Bodoni 72", "Bodoni MT", "Playfair Display", Georgia, serif; font-weight: 400; letter-spacing: 0.04em; }
+.font-condensed { font-family: "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", sans-serif; text-transform: uppercase; letter-spacing: 0.02em; }
+.font-display { font-family: Impact, "Haettenschweiler", "Arial Black", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.01em; }
+.font-script { font-family: "Snell Roundhand", "Brush Script MT", "Segoe Script", cursive; font-weight: 600; }
+.font-mono { font-family: "American Typewriter", ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+
+.art-card { background: #1c1c1e; }
+.art-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.art-card:has(.art-logo) .art-bg { filter: brightness(0.6); }
+.poster-only .art-bg { object-position: center 20%; }
+.art-logo {
+  position: relative;
+  max-width: 78%;
+  max-height: 62%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+}
+.art-title {
+  position: absolute;
+  left: 8%; right: 8%; bottom: 10%;
+  color: #fff;
+  font-weight: 700;
+  font-size: 16cqh;
+  line-height: 1.1;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+}
+
+.logo-preview { width: min(260px, 70%); margin: 0 auto 0.75rem; }
+.logo-preview .tile-card { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); }
+#kind-control { margin-bottom: 1rem; }
+.row.field input[type="color"] {
+  flex: none;
+  width: 3.25rem;
+  height: 2rem;
+  min-height: 0;
+  margin-left: auto;
+  padding: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.suggest-why { margin: 0; padding: 4px 14px 10px; font-size: 0.75rem; color: rgba(255, 255, 255, 0.7); }
+
+/* iOS-style switch */
+.row.toggle > span { flex: 1; }
+input[role="switch"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  border-radius: 16px;
+  background: var(--fill-2);
+  cursor: pointer;
+  outline: none;
+  transition: background var(--dur) var(--ease);
+}
+input[role="switch"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: transform var(--dur) var(--ease);
+}
+input[role="switch"]:checked { background: #34c759; }
+input[role="switch"]:checked::after { transform: translateX(20px); }
+input[role="switch"]:focus-visible { box-shadow: 0 0 0 3px var(--accent); }

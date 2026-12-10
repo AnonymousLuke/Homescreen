@@ -25,45 +25,64 @@ export async function searchTitles(query) {
   controller?.abort();
   controller = new AbortController();
   const { signal } = controller;
-  try {
-    let titles = await fromImdb(q, signal).catch((err) => {
-      if (err.name === 'AbortError') throw err;
-      return null;
-    });
-    // Fall back when IMDb is blocked or returns nothing usable.
-    if (!titles?.length) {
-      const [shows, films] = await Promise.all([
-        fromTvmaze(q, signal).catch(() => []),
-        fromWikidata(q, signal).catch(() => []),
-      ]);
-      titles = merge(films, shows);
-      if (signal.aborted) return undefined;
-    }
-    cache.set(q, titles);
-    return titles;
-  } catch (err) {
-    if (err.name === 'AbortError') return undefined;
+  const errors = {};
+  const attempt = (name, fn) => fn(q, signal).catch((err) => {
+    if (signal.aborted) throw err;
+    errors[name] = err.message || err.name || 'failed';
     return null;
+  });
+  try {
+    // Fall back when IMDb is blocked or returns nothing usable.
+    let titles = await attempt('IMDb', fromImdb);
+    if (!titles?.length) {
+      const [shows, films] = await Promise.all([attempt('TVmaze', fromTvmaze), attempt('Wikidata', fromWikidata)]);
+      titles = merge(films ?? [], shows ?? []);
+    }
+    lastErrors = errors;
+    if (titles.length) cache.set(q, titles);
+    return titles;
+  } catch {
+    return undefined; // superseded by newer typing
   }
 }
 
-async function getJson(url, signal, ms = 4000) {
-  const timeout = AbortSignal.timeout(ms);
-  const res = await fetch(url, { signal: AbortSignal.any ? AbortSignal.any([signal, timeout]) : signal });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+/** Why the last lookup came back empty, per source (shown in the dropdown). */
+let lastErrors = {};
+export const lookupErrors = () => lastErrors;
+
+/** fetch + JSON with its own timeout (no AbortSignal.any, which older iOS lacks). */
+async function getJson(url, signal, ms = 6000) {
+  const ctrl = new AbortController();
+  const stop = () => ctrl.abort();
+  signal?.addEventListener('abort', stop, { once: true });
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    if (err.name === 'AbortError') throw new Error('timed out');
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', stop);
+  }
 }
+
+const QID = { movie: 'feature', tvSeries: 'TV series', tvMiniSeries: 'TV mini-series', tvMovie: 'TV movie', tvSpecial: 'TV special', short: 'short', video: 'video' };
 
 async function fromImdb(q, signal) {
   const data = await getJson(`${IMDB}${encodeURIComponent(q)}.json`, signal);
   return (data.d ?? [])
-    .filter((r) => r.id?.startsWith('tt') && TYPES.has(r.q))
+    .map((r) => ({ ...r, q: r.q ?? QID[r.qid] }))
+    .filter((r) => r.id?.startsWith('tt') && (TYPES.has(r.q) || !r.q))
     .slice(0, 8)
     .map((r) => ({
       id: r.id,
       title: r.l,
       year: r.y,
-      type: r.q === 'feature' ? 'Movie' : r.q,
+      type: r.q === 'feature' || !r.q ? 'Movie' : r.q,
       cast: r.s,
       // Ask IMDb's image CDN for a small poster instead of the full-size one.
       poster: r.i?.imageUrl?.replace(/\._V1_.*\.jpg$/, '._V1_QL75_UY240_.jpg'),
@@ -77,6 +96,7 @@ async function fromTvmaze(q, signal) {
     title: show.name,
     year: show.premiered ? Number(show.premiered.slice(0, 4)) : undefined,
     type: 'TV series',
+    tvmaze: show.id,
     poster: show.image?.medium?.replace('http:', 'https:'),
   }));
 }
@@ -132,8 +152,15 @@ export function renderSuggestions(list, titles, query) {
     a.className = 'suggest-item plain';
     a.href = `https://www.imdb.com/find/?q=${encodeURIComponent(q)}`;
     a.rel = 'noreferrer';
-    a.textContent = titles === null ? `Search IMDb for “${q}”` : `No titles found. Search IMDb for “${q}”`;
+    a.textContent = `No titles found. Search IMDb for “${q}”`;
     list.append(a);
+    const why = Object.entries(lastErrors).map(([k, v]) => `${k}: ${v}`).join(' · ');
+    if (why) {
+      const p = document.createElement('p');
+      p.className = 'suggest-why';
+      p.textContent = `Couldn’t reach ${why}`;
+      list.append(p);
+    }
   } else {
     for (const t of titles) list.append(suggestion(t));
   }
@@ -217,4 +244,46 @@ export function suggestSearchUrl(siteUrl) {
     'disneyplus.com': 'https://www.disneyplus.com/search?q={query}',
   };
   return known[host] ?? '';
+}
+
+// ---- Artwork for My Content tiles ------------------------------------------------
+// Best: a transparent title logo (TVmaze "typography" for shows, Wikidata's
+// logo image P154 for films) over a backdrop. Otherwise the poster.
+
+/** @returns {Promise<{ logo?: string, backdrop?: string, poster?: string }>} */
+export async function fetchArtwork(t) {
+  const art = { poster: t.poster };
+  const jobs = [];
+  if (t.id) {
+    jobs.push(getJson(`https://api.tvmaze.com/lookup/shows?imdb=${t.id}`).then((show) => tvmazeImages(show.id, art)).catch(() => {}));
+    jobs.push(wikidataLogo(t.id).then((logo) => { if (logo) art.logo ??= logo; }).catch(() => {}));
+  } else if (t.tvmaze) {
+    jobs.push(tvmazeImages(t.tvmaze, art).catch(() => {}));
+  }
+  await Promise.all(jobs);
+  for (const k of Object.keys(art)) if (!art[k]) delete art[k];
+  return art;
+}
+
+async function tvmazeImages(id, art) {
+  const images = await getJson(`https://api.tvmaze.com/shows/${id}/images`);
+  const pick = (type) => {
+    const list = images.filter((i) => i.type === type);
+    const best = list.find((i) => i.main) ?? list[0];
+    const r = best?.resolutions;
+    return (r?.medium ?? r?.original)?.url?.replace('http:', 'https:');
+  };
+  art.logo = pick('typography') ?? art.logo;
+  art.backdrop = pick('background') ?? pick('banner');
+  art.poster ??= pick('poster');
+}
+
+async function wikidataLogo(imdbId) {
+  const params = new URLSearchParams({ action: 'query', list: 'search', srsearch: `haswbstatement:P345=${imdbId}`, format: 'json', origin: '*' });
+  const hit = (await getJson(`${WIKIDATA}?${params}`)).query?.search?.[0]?.title;
+  if (!hit) return undefined;
+  const ent = new URLSearchParams({ action: 'wbgetentities', ids: hit, props: 'claims', format: 'json', origin: '*' });
+  const claims = (await getJson(`${WIKIDATA}?${ent}`)).entities?.[hit]?.claims ?? {};
+  const file = claims.P154?.[0]?.mainsnak?.datavalue?.value;
+  return file ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=640` : undefined;
 }

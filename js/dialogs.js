@@ -3,8 +3,9 @@
 
 import { PRESETS, getWallpaperPrefs, setWallpaperPrefs, listPhotos, addPhoto, deletePhoto, applyWallpaper } from './wallpaper.js';
 import { getSyncConfig } from './sync.js';
-import { titleLinks, suggestSearchUrl } from './titles.js';
-import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl } from './store.js';
+import { titleLinks, suggestSearchUrl, searchTitles, fetchArtwork } from './titles.js';
+import { textLogo } from './grid.js';
+import { makeSite, validate, loadDefaults, clearSaved, parsePasted, getPrefs, setPrefs, isSearchUrl, normalizeUrl, cleanLogo, FONTS } from './store.js';
 
 /**
  * @param {{ getSites: () => import('./store.js').Site[],
@@ -41,12 +42,85 @@ export function setupDialogs(app) {
     );
   }
 
-  function openAdd() {
+  // ---- Add / edit a tile (shared list or My Content) ---------------------------
+  const kindControl = document.getElementById('kind-control');
+  const logoOn = /** @type {HTMLInputElement} */ (document.getElementById('logo-on'));
+  const logoFields = document.getElementById('logo-fields');
+  const logoPreview = document.getElementById('logo-preview');
+  const field = (name) => /** @type {HTMLInputElement} */ (addForm.elements.namedItem(name));
+  document.getElementById('logo-font').replaceChildren(
+    ...Object.entries(FONTS).map(([value, textContent]) => Object.assign(document.createElement('option'), { value, textContent })),
+  );
+  /** @type {{ target: 'shared' | 'mine', id?: string, kind: 'site' | 'title', title?: any }} */
+  let editor = { target: 'shared', kind: 'site' };
+
+  function setKind(kind) {
+    editor.kind = kind;
+    for (const b of kindControl.querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.kind === kind));
+    document.getElementById('kind-note').hidden = editor.target !== 'mine' || kind !== 'title';
+    document.getElementById('name-label').textContent = kind === 'title' ? 'Title' : 'Name';
+    field('url').placeholder = kind === 'title' ? 'Link to the show' : 'example.com';
+  }
+  kindControl.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('button[data-kind]') : null;
+    if (b) setKind(b.dataset.kind);
+  });
+
+  function formLogo() {
+    if (!logoOn.checked) return undefined;
+    return cleanLogo({
+      text: field('logoText').value || field('name').value || 'Logo',
+      font: field('logoFont').value,
+      size: Number(field('logoSize').value),
+      bg: field('logoBg').value,
+      color: field('logoColor').value,
+    });
+  }
+
+  function updatePreview() {
+    logoFields.hidden = !logoOn.checked;
+    const logo = formLogo();
+    logoPreview.parentElement.hidden = !logo;
+    logoPreview.replaceChildren(...(logo ? [textLogo(logo)] : []));
+  }
+  addForm.addEventListener('input', updatePreview);
+  addForm.addEventListener('change', updatePreview);
+
+  /**
+   * @param {{ target?: 'shared' | 'mine', item?: any, title?: any }} [opts]
+   */
+  function openEditor({ target = 'shared', item, title } = {}) {
     addForm.reset();
     addError.hidden = true;
     fillCategories();
+    editor = { target, id: item?.id, kind: item?.kind ?? (title ? 'title' : target === 'mine' ? 'title' : 'site'), title };
+    kindControl.hidden = target !== 'mine' || !!item;
+    document.getElementById('category-row').hidden = target === 'mine';
+    document.getElementById('add-title').textContent = item ? `Edit ${item.name}` : target === 'mine' ? 'Add to My Content' : 'Add Site';
+    document.getElementById('add-submit').textContent = item ? 'Save' : 'Add';
+    setKind(editor.kind);
+    if (item) {
+      field('name').value = item.name;
+      field('url').value = item.url;
+      field('category').value = item.category ?? '';
+    }
+    if (title) {
+      field('name').value = title.title;
+      field('url').value = titleLinks(title, app.getSites(), getPrefs().searchSite)[0].href;
+    }
+    const logo = item?.logo;
+    logoOn.checked = !!logo;
+    if (logo) {
+      field('logoText').value = logo.text;
+      field('logoFont').value = logo.font;
+      field('logoSize').value = String(logo.size);
+      field('logoBg').value = logo.bg;
+      field('logoColor').value = logo.color;
+    }
+    updatePreview();
     addDialog.showModal();
   }
+  const openAdd = (opts) => openEditor(opts);
 
   // ---- Paste sites (bulk add) ----------------------------------------------
   document.getElementById('paste-btn').addEventListener('click', () => {
@@ -79,6 +153,11 @@ export function setupDialogs(app) {
   });
 
   // ---- Movie / show sheet ---------------------------------------------------------
+  let currentTitle = null;
+  document.getElementById('title-add-mine').addEventListener('click', () => {
+    titleDialog.close();
+    openEditor({ target: 'mine', title: currentTitle });
+  });
   function openTitle(t) {
     document.getElementById('title-name').textContent = t.title;
     document.getElementById('title-meta').textContent = [t.type, t.year, t.cast].filter(Boolean).join(' · ');
@@ -95,6 +174,7 @@ export function setupDialogs(app) {
       a.textContent = l.label;
       return a;
     }));
+    currentTitle = t;
     titleDialog.showModal();
     box.querySelector('a')?.focus(); // Enter on the remote opens the first choice
   }
@@ -316,21 +396,101 @@ export function setupDialogs(app) {
 
   addForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const data = new FormData(addForm);
     try {
-      const sites = app.getSites();
-      const site = makeSite(sites, {
-        name: String(data.get('name') ?? ''),
-        url: String(data.get('url') ?? ''),
-        category: String(data.get('category') ?? ''),
-      });
-      addDialog.close(); // close first, so focus can move to the new tile
-      app.setSites([...sites, site], site.id);
+      const name = field('name').value.trim();
+      if (!name) throw new Error('Please enter a name.');
+      const rawUrl = field('url').value.trim();
+      const url = !rawUrl && editor.target === 'mine' && editor.kind === 'title'
+        ? titleLinks({ title: name }, app.getSites(), getPrefs().searchSite)[0].href
+        : normalizeUrl(rawUrl);
+      const logo = formLogo();
+      if (editor.target === 'shared') {
+        const sites = app.getSites();
+        if (editor.id) {
+          addDialog.close();
+          app.setSites(sites.map((s) => (s.id === editor.id
+            ? { ...s, name, url, category: field('category').value.trim() || undefined, logo } : s)), editor.id);
+        } else {
+          const site = { ...makeSite(sites, { name, url, category: field('category').value }), logo };
+          addDialog.close(); // close first, so focus can move to the new tile
+          app.setSites([...sites, site], site.id);
+        }
+        return;
+      }
+      // My Content
+      const mine = app.getMine();
+      let item;
+      if (editor.id) {
+        const old = mine.find((m) => m.id === editor.id);
+        item = { ...old, name, url, logo };
+        if (old.name !== name && old.kind === 'title') { delete item.art; delete item.imdb; delete item.tvmaze; }
+        addDialog.close();
+        app.setMine(mine.map((m) => (m.id === item.id ? item : m)), item.id);
+      } else {
+        const base = makeSite([], { name, url });
+        let id = `my-${base.id}`;
+        for (let n = 2; mine.some((m) => m.id === id) || app.getSites().some((s) => s.id === id); n++) id = `my-${base.id}-${n}`;
+        const t = editor.title;
+        item = { id, name, url, kind: editor.kind, logo, imdb: t?.id, tvmaze: t?.tvmaze, year: t?.year,
+          art: t?.poster ? { poster: t.poster } : undefined };
+        addDialog.close();
+        app.setMine([...mine, item], id);
+      }
+      if (item.kind === 'title' && !item.art?.logo && !item.art?.backdrop) findArtwork(item);
     } catch (err) {
       addError.textContent = err.message;
       addError.hidden = false;
     }
   });
+
+  /** Look up the show's logo/backdrop in the background and update its tile. */
+  async function findArtwork(item) {
+    let t = item.imdb || item.tvmaze ? { id: item.imdb, tvmaze: item.tvmaze, poster: item.art?.poster } : null;
+    if (!t) {
+      const found = await searchTitles(item.name).catch(() => null);
+      const hit = found?.find((f) => f.title.toLowerCase() === item.name.toLowerCase()) ?? found?.[0];
+      if (!hit) return;
+      t = hit;
+    }
+    const art = await fetchArtwork(t).catch(() => ({}));
+    if (!Object.keys(art).length) return;
+    app.setMine(app.getMine().map((m) => (m.id === item.id
+      ? { ...m, art, imdb: m.imdb ?? t.id, tvmaze: m.tvmaze ?? t.tvmaze } : m)));
+  }
+
+  // ---- My Content list (Settings) ---------------------------------------------------
+  const mineList = document.getElementById('mine-list');
+  function renderMineList() {
+    const mine = app.getMine();
+    mineList.hidden = mine.length === 0;
+    mineList.replaceChildren(...mine.map((item, i) => {
+      const li = document.createElement('li');
+      li.className = 'row';
+      const label = document.createElement('div');
+      label.className = 'site-label';
+      label.innerHTML = '<strong></strong><small></small>';
+      label.querySelector('strong').textContent = item.name;
+      label.querySelector('small').textContent = `${item.kind === 'title' ? 'Show · ' : ''}${new URL(item.url).hostname}`;
+      const shift = (delta) => {
+        const list = [...app.getMine()];
+        const [x] = list.splice(i, 1);
+        list.splice(i + delta, 0, x);
+        app.setMine(list);
+        renderMineList();
+        mineList.children[i + delta]?.querySelectorAll('button')[delta < 0 ? 1 : 2]?.focus();
+      };
+      li.append(label,
+        button(PENCIL, `Edit ${item.name}`, false, () => { settings.close(); openEditor({ target: 'mine', item }); }),
+        button(CHEVRON_UP, `Move ${item.name} Up`, i === 0, () => shift(-1)),
+        button(CHEVRON_DOWN, `Move ${item.name} Down`, i === mine.length - 1, () => shift(1)),
+        confirmButton('Remove', `Remove ${item.name}`, () => {
+          app.setMine(app.getMine().filter((m) => m.id !== item.id));
+          renderMineList();
+        }),
+      );
+      return li;
+    }));
+  }
 
   // ---- Settings -----------------------------------------------------------
   function openSettings() {
@@ -342,6 +502,7 @@ export function setupDialogs(app) {
     showCats.checked = getPrefs().showCategories;
     renderWallpapers();
     renderSiteList();
+    renderMineList();
     settings.showModal();
   }
 
@@ -364,6 +525,7 @@ export function setupDialogs(app) {
       star.classList.add('star');
       star.setAttribute('aria-pressed', String(!!site.favorite));
       li.append(star, label,
+        button(PENCIL, `Edit ${site.name}`, false, () => { settings.close(); openEditor({ target: 'shared', item: site }); }),
         button(CHEVRON_UP, `Move ${site.name} Up`, i === 0, () => move(i, -1)),
         button(CHEVRON_DOWN, `Move ${site.name} Down`, i === sites.length - 1, () => move(i, 1)),
         confirmButton('Remove', `Remove ${site.name}`, () => {
@@ -383,7 +545,7 @@ export function setupDialogs(app) {
     renderSiteList();
     // Keep focus on the same arrow so repeated presses keep moving the site.
     const row = siteList.children[i + delta];
-    row?.querySelectorAll('button')[delta < 0 ? 0 : 1]?.focus();
+    row?.querySelectorAll('button')[delta < 0 ? 2 : 3]?.focus();
   }
 
   document.getElementById('export-btn').addEventListener('click', () => {
@@ -421,6 +583,7 @@ export function setupDialogs(app) {
 
 const sym = (d) => `<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const CHEVRON_UP = sym('m6 15 6-6 6 6');
+const PENCIL = sym('M4 20h4L19 9l-4-4L4 16zM14 6l4 4');
 const CHEVRON_DOWN = sym('m6 9 6 6 6-6');
 const STAR_PATH = 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z';
 const STAR = sym(STAR_PATH);

@@ -1,7 +1,7 @@
 // Service worker: caches the launcher's own files so the home screen opens
 // instantly and works offline. It never touches requests to other sites.
 
-const CACHE = 'homescreen-v8';
+const CACHE = 'homescreen-v9';
 const SHELL = [
   './',
   'index.html',
@@ -38,7 +38,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' }) // revalidate, so updates show up at once
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();

@@ -1,7 +1,7 @@
 // HomeScreen entry point: wires up the grid, search, keyboard/D-pad,
 // dialogs and the clock.
 
-import { loadSites, saveSites, recordOpen, getUsage, getPrefs } from './store.js';
+import { loadSites, saveSites, recordOpen, getUsage, getPrefs, loadMine, saveMine } from './store.js';
 import { renderGrid } from './grid.js';
 import { moveFocus, directionFor } from './nav.js';
 import { setupDialogs } from './dialogs.js';
@@ -16,9 +16,17 @@ const LAST_FOCUS = 'homescreen.last-focus';
 
 /** @type {import('./store.js').Site[]} */
 let sites = [];
+/** This visitor's own tiles (My Content), on this device only. */
+let mine = loadMine();
 
 const app = {
   getSites: () => sites,
+  getMine: () => mine,
+  setMine(next, focusId) {
+    mine = next;
+    saveMine(mine);
+    render(focusId);
+  },
   toggleFavourite: (id) => toggleFavourite(id),
   setSites(next, focusId) {
     if (!isOwner()) return; // visitors can't change the published list
@@ -113,7 +121,7 @@ let titleTimer;
 
 function render(focusId) {
   const activeId = focusId ?? document.activeElement?.dataset?.id;
-  renderGrid(root, sites, search.value, { ...getPrefs(), usage: getUsage(), readOnly: !isOwner() });
+  renderGrid(root, sites, search.value, { ...getPrefs(), usage: getUsage(), readOnly: !isOwner(), mine });
   document.body.classList.toggle('searching', search.value.trim().length > 0);
   updateVeil();
   if (activeId) root.querySelector(`.tile[data-id="${CSS.escape(activeId)}"]`)?.focus();
@@ -126,8 +134,8 @@ function render(focusId) {
 root.addEventListener('click', (e) => {
   const el = e.target instanceof Element ? e.target.closest('.tile') : null;
   if (!el) return;
-  if (el.dataset.action === 'add') {
-    dialogs.openAdd();
+  if (el.dataset.action === 'add' || el.dataset.action === 'add-mine') {
+    dialogs.openAdd({ target: el.dataset.action === 'add' ? 'shared' : 'mine' });
     return;
   }
   if (el.dataset.title) {
@@ -145,7 +153,7 @@ root.addEventListener('click', (e) => {
 // favourite. On phones, use the star in Settings (iOS has no long-press event).
 root.addEventListener('contextmenu', (e) => {
   const el = e.target instanceof Element ? e.target.closest('.tile[data-id]') : null;
-  if (!el || !isOwner()) return;
+  if (!el || el.dataset.mine || !isOwner()) return;
   e.preventDefault();
   toggleFavourite(el.dataset.id);
 });

@@ -94,6 +94,7 @@ export function validate(data) {
       icon: typeof raw.icon === 'string' && raw.icon ? raw.icon : undefined,
       favorite: raw.favorite === true || undefined,
       searchUrl: isSearchUrl(raw.searchUrl) ? raw.searchUrl : undefined,
+      logo: cleanLogo(raw.logo),
     });
   }
   return sites;
@@ -180,4 +181,64 @@ function nameFromUrl(href) {
   const host = new URL(href).hostname.replace(/^www\./, '');
   const label = host.split('.')[0] || host;
   return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+// ---- Custom text logos -----------------------------------------------------------
+
+export const FONTS = {
+  system: 'Bold',
+  rounded: 'Rounded',
+  serif: 'Serif',
+  elegant: 'Elegant',
+  condensed: 'Condensed',
+  display: 'Poster',
+  script: 'Script',
+  mono: 'Typewriter',
+};
+const COLOR = /^#[0-9a-f]{6}$/i;
+
+/** @typedef {{ text: string, font: string, size: number, bg: string, color: string }} Logo */
+export function cleanLogo(raw) {
+  if (!raw || typeof raw !== 'object' || typeof raw.text !== 'string' || !raw.text.trim()) return undefined;
+  const size = Number(raw.size);
+  return {
+    text: raw.text.trim().slice(0, 40),
+    font: raw.font in FONTS ? raw.font : 'system',
+    size: Number.isFinite(size) ? Math.min(200, Math.max(40, Math.round(size))) : 100,
+    bg: COLOR.test(raw.bg) ? raw.bg : '#1c1c1e',
+    color: COLOR.test(raw.color) ? raw.color : '#ffffff',
+  };
+}
+
+// ---- My Content: each visitor's own sites and shows (this device only) -----------
+
+const MINE_KEY = 'homescreen.mine.v1';
+const httpsUrl = (v) => (typeof v === 'string' && /^https:\/\//.test(v) ? v : undefined);
+
+/** @typedef {Site & { kind: 'site' | 'title', imdb?: string, tvmaze?: number, year?: number,
+ *   art?: { logo?: string, backdrop?: string, poster?: string } }} MyItem */
+export function loadMine() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(MINE_KEY) || '[]');
+    const base = validate({ sites: raw });
+    return base.map((item, i) => {
+      const r = raw.find((x) => x.id === item.id) ?? raw[i] ?? {};
+      const art = r.art && typeof r.art === 'object'
+        ? { logo: httpsUrl(r.art.logo), backdrop: httpsUrl(r.art.backdrop), poster: httpsUrl(r.art.poster) } : undefined;
+      return {
+        ...item,
+        kind: r.kind === 'title' ? 'title' : 'site',
+        imdb: typeof r.imdb === 'string' && /^tt\d+$/.test(r.imdb) ? r.imdb : undefined,
+        tvmaze: Number.isInteger(r.tvmaze) ? r.tvmaze : undefined,
+        year: Number.isInteger(r.year) ? r.year : undefined,
+        art,
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+export function saveMine(list) {
+  localStorage.setItem(MINE_KEY, JSON.stringify(list));
 }

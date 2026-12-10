@@ -132,6 +132,12 @@ The easiest way is from the launcher. Use the **＋ Add site** tile to add one. 
 
 **Movies & shows.** Type two or more letters in Search and a dropdown lists matching movies and shows (from IMDb, or TVmaze and Wikidata if IMDb is blocked). Pick a title and it opens straight away on your *Open With* site (Settings → *Title Search*; give its search address with `{query}` where the title goes). With no Open With site set, it opens JustWatch, which shows where it streams in your country. Tap **⋯** on a row for IMDb, Rotten Tomatoes and the other options. Arrow keys move through the dropdown; Right picks ⋯.
 
+If no titles appear, the dropdown says which lookup failed and why (for example a blocker or a timeout).
+
+**My Content.** Anyone using the page can add their own tiles with the **+** tile under *My Content*: a website, or a show or movie (with a link to where they watch it). The fastest way to add a show is **⋯** → *Add to My Content* from the search dropdown. Show tiles get the show's logo and backdrop automatically (TVmaze and Wikidata) when one exists, otherwise its poster or its title. My Content stays on that device; edit, reorder or remove it in Settings → *My Content*.
+
+**Custom logos.** In the add/edit sheet turn on *Custom Text Logo* to set the text, font, size, background and text colour, with a live preview. This works for My Content and, for the owner, for the shared sites (Settings → Sites → pencil).
+
 **Favourites.** Star a site in Settings, or on a computer right-click its tile (or press the remote's Menu key / Shift+F10). Favourites get their own row at the top.
 
 **Sorting.** Settings → *Sort Tiles* offers **Custom** (the order you set with the arrows), **A–Z**, **Recent** and **Most Used**. Sorting changes the order of tiles inside each section. The sections themselves keep their order, and Favourites always come first. Usage counts stay in the browser on each device.

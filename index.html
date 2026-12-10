@@ -52,6 +52,9 @@
       <p id="title-meta" class="footnote"></p>
     </div>
     <div class="group" id="title-links"></div>
+    <div class="group spaced">
+      <button type="button" class="row action" id="title-add-mine">Add to My Content…</button>
+    </div>
   </dialog>
 
   <dialog id="add-dialog" class="sheet" aria-labelledby="add-title">
@@ -59,14 +62,33 @@
       <div class="sheet-bar">
         <button type="button" class="text-btn" data-close>Cancel</button>
         <h2 id="add-title">Add Site</h2>
-        <button type="submit" class="text-btn strong">Add</button>
+        <button type="submit" class="text-btn strong" id="add-submit">Add</button>
+      </div>
+      <div class="segmented" id="kind-control" role="radiogroup" aria-label="Type">
+        <button type="button" role="radio" data-kind="title">Show or Movie</button>
+        <button type="button" role="radio" data-kind="site">Website</button>
       </div>
       <div class="group">
-        <label class="row field"><span>Name</span><input name="name" required maxlength="40" autocomplete="off" placeholder="Required"></label>
-        <label class="row field"><span>Address</span><input name="url" required placeholder="example.com" autocomplete="off" inputmode="url" autocapitalize="off"></label>
-        <label class="row field"><span>Category</span><input name="category" list="category-list" placeholder="Optional" autocomplete="off"></label>
+        <label class="row field"><span id="name-label">Name</span><input name="name" required maxlength="60" autocomplete="off" placeholder="Required"></label>
+        <label class="row field"><span>Address</span><input name="url" placeholder="example.com" autocomplete="off" inputmode="url" autocapitalize="off"></label>
+        <label class="row field" id="category-row"><span>Category</span><input name="category" list="category-list" placeholder="Optional" autocomplete="off"></label>
       </div>
+      <p class="footnote" id="kind-note" hidden>The address is the page where you watch it. The show’s logo or artwork is fetched automatically.</p>
       <datalist id="category-list"></datalist>
+
+      <h3 class="group-title">Logo</h3>
+      <div class="logo-preview" aria-hidden="true"><span class="tile-card" id="logo-preview"></span></div>
+      <div class="group">
+        <label class="row toggle"><span>Custom Text Logo</span><input id="logo-on" name="logoOn" type="checkbox" role="switch"></label>
+        <div id="logo-fields">
+          <label class="row field"><span>Text</span><input name="logoText" maxlength="40" autocomplete="off" placeholder="Same as name"></label>
+          <label class="row field"><span>Font</span><select name="logoFont" id="logo-font"></select></label>
+          <label class="row slider"><span>Size</span><input name="logoSize" type="range" min="40" max="200" step="5" value="100"></label>
+          <label class="row field"><span>Background</span><input name="logoBg" type="color" value="#1c1c1e"></label>
+          <label class="row field"><span>Text Color</span><input name="logoColor" type="color" value="#ffffff"></label>
+        </div>
+      </div>
+      <p class="footnote" id="logo-note">Off: the site’s own icon, or the show’s artwork.</p>
       <p class="footnote error" id="add-error" role="alert" hidden></p>
     </form>
   </dialog>
@@ -109,6 +131,10 @@
     <input id="wall-file" type="file" accept="image/*" hidden>
     <p class="footnote">Blur and Dim apply below the top row, so tiles stay readable. Photos stay on this device.</p>
     <p class="footnote error" id="wall-error" role="alert" hidden></p>
+
+    <h3 class="group-title">My Content</h3>
+    <ul id="mine-list" class="group"></ul>
+    <p class="footnote">Your own sites and shows. They stay on this device and only you see them.</p>
 
     <div class="owner-only">
     <h3 class="group-title">Sort Tiles</h3>
