@@ -53,6 +53,11 @@
   "prefs": {
     "sort": "custom",
     "showCategories": true,
-    "searchSite": "cinejoy"
+    "searchSite": "cinejoy",
+    "wallpaper": {
+      "src": "wallpaper.jpg?v=mxhssy8w",
+      "blur": 40,
+      "dim": 25
+    }
   }
 }
